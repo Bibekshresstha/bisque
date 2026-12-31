@@ -370,7 +370,14 @@ async function stage(files: Upload[]): Promise<string[]> {
       const response = await fetch(targets[index].url, { method: 'POST', body: form });
       if (!response.ok) throw new Error(`staged upload of ${file.name} failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
     }
-    urls.push(...targets.map((target) => target.resourceUrl));
+    // A COLLECTION_IMAGE target's resourceUrl is only the bucket ("…googleapis.com/"): the file
+    // sits at its `key` there. IMAGE and MODEL_3D targets already carry the full path.
+    urls.push(
+      ...targets.map((target) => {
+        const key = target.parameters.find((parameter) => parameter.name === 'key')?.value;
+        return key && target.resourceUrl.endsWith('/') ? `${target.resourceUrl}${key}` : target.resourceUrl;
+      }),
+    );
   }
   return urls;
 }
