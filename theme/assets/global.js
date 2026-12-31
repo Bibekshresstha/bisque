@@ -70,10 +70,19 @@ export function cartSectionIds() {
   return [...new Set(ids.filter(Boolean))];
 }
 
-/** Swaps fresh section HTML into the page, part by part ([data-cart-part]), keeping focus. */
+/** Where focus goes when the control that held it left with its line: the last line's Remove,
+    else the empty cart's link, else the drawer's Close. Never the page body, behind the drawer. */
+function cartFocusFallback(section) {
+  const removes = section.querySelectorAll('[data-remove-line]');
+  return removes[removes.length - 1] ?? section.querySelector('.cart-empty a[href]') ?? section.closest('dialog')?.querySelector('[data-close-dialog]');
+}
+
+/** Swaps fresh section HTML into the page, part by part ([data-cart-part]), keeping focus. Ids
+    carry the line number, so focus on a removed line's control moves to the line taking its place. */
 export function applySections(sections) {
   if (!sections) return;
   const focusedId = document.activeElement?.id;
+  const focusedIn = document.activeElement?.closest?.('[data-cart-section]');
   for (const [id, html] of Object.entries(sections)) {
     if (!html) continue;
     const fresh = new DOMParser().parseFromString(html, 'text/html');
@@ -93,7 +102,9 @@ export function applySections(sections) {
       }
     }
   }
-  if (focusedId && document.activeElement === document.body) document.getElementById(focusedId)?.focus();
+  if (document.activeElement !== document.body) return;
+  const back = (focusedId && document.getElementById(focusedId)) || (focusedIn?.isConnected && cartFocusFallback(focusedIn));
+  back?.focus();
 }
 
 async function cartRequest(path, body, { quiet = false } = {}) {

@@ -78,6 +78,33 @@ test.describe('cart changes', () => {
     expect(await lines(page)).toEqual(['bud-vase x2', 'everyday-mug x1']);
   });
 
+  test('Remove by keyboard keeps focus in the drawer: on the next line, then on the empty cart', async ({ page }) => {
+    await seed(page, ['tea-bowl', 'bud-vase']);
+    await page.goto('/');
+    await page.locator('#CartLink').click();
+    const drawer = page.locator('#CartDrawer');
+    await expect(drawer.locator('.cart-line')).toHaveCount(2);
+    // The last line: no line takes its place, so focus goes to the line before it.
+    await drawer.getByRole('link', { name: /^Remove Bud Vase/ }).focus();
+    await page.keyboard.press('Enter');
+    await expect(drawer.locator('.cart-line')).toHaveCount(1);
+    await expect(drawer.getByRole('link', { name: /^Remove Tea Bowl/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(drawer.getByText('Your cart is empty')).toBeVisible();
+    await expect(drawer.getByRole('link', { name: 'Browse the pots' })).toBeFocused();
+  });
+
+  test('Remove on the first of two lines moves focus to the line taking its place', async ({ page }) => {
+    await seed(page, ['tea-bowl', 'bud-vase']);
+    await page.goto('/cart');
+    const cartPage = page.locator('.cart-page');
+    await expect(cartPage.locator('.cart-line')).toHaveCount(2);
+    await cartPage.getByRole('link', { name: /^Remove Tea Bowl/ }).focus();
+    await page.keyboard.press('Enter');
+    await expect(cartPage.locator('.cart-line')).toHaveCount(1);
+    await expect(cartPage.getByRole('link', { name: /^Remove Bud Vase/ })).toBeFocused();
+  });
+
   test('a + right before View cart, Check out or leaving the page is not lost', async ({ page }) => {
     await page.goto('/products/bud-vase');
     await page.locator('.product__info').getByRole('button', { name: 'Add to cart' }).click();

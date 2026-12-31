@@ -60,7 +60,7 @@
               <span class="visually-hidden">{{ 'cart.line.increase' | t: title: line_name }}</span>
             </button>
           </div>
-          <a href="{{ item.url_to_remove }}" class="link link--quiet text-sm" data-remove-line="{{ item.key }}">
+          <a href="{{ item.url_to_remove }}" class="link link--quiet text-sm" id="{{ input_id }}-remove" data-remove-line="{{ item.key }}">
             {%- comment -%} One hidden phrase: a hidden span after the visible word reads "Remove : Tea Bowl". {%- endcomment -%}
             <span aria-hidden="true">{{ 'cart.line.remove' | t }}</span>
             <span class="visually-hidden">{{ 'cart.line.remove_named' | t: title: line_name }}</span>
