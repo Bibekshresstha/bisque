@@ -178,6 +178,20 @@ describe('rendering the theme', () => {
     expect(await page.text()).not.toContain('class="cart-count"');
   });
 
+  it('answers a page URL asked for JSON with the resource, not the sections, as Shopify does', async () => {
+    // Checked on a live store: `Accept: application/json` wins over `?sections=` on these, so a
+    // theme fetch that sends it re-renders nothing. The home page still renders the sections.
+    const asJson = (path: string) => runner.handle(new Request(`${BASE}${path}`, { headers: { Accept: 'application/json' } }));
+    const keys = async (path: string) => Object.keys((await (await asJson(path)).json()) as object);
+    expect(await keys('/products/bud-vase?sections=cart-drawer')).toEqual(['product']);
+    expect(await keys('/collections/vases?sections=cart-drawer')).toEqual(['collection']);
+    expect(await keys('/pages/about?sections=cart-drawer')).toEqual(['page']);
+    expect(await keys('/cart?sections=cart-drawer')).toContain('items');
+    expect(await keys('/?sections=cart-drawer')).toEqual(['cart-drawer']);
+    // Without the header the same URL renders the sections.
+    expect(Object.keys((await (await get('/products/bud-vase?sections=cart-drawer')).json()) as object)).toEqual(['cart-drawer']);
+  });
+
   it('never lets the CDN share a sections= render, even one made without a cart', async () => {
     // The CDN keys on the URL alone: an empty-cart render cached here would be served to a
     // shopper whose cart has items, so the drawer would show the wrong cart after a reload.

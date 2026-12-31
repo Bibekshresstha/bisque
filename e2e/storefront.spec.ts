@@ -111,8 +111,13 @@ test.describe('cart changes', () => {
     // asked for its cart (another function instance answers first). Make the old page's
     // requests land never, the far end of late: its change.js waits until the reload cancels
     // it, and the keepalive request it sends while leaving goes nowhere (Playwright can't hold
-    // a keepalive request, so the page's fetch drops it).
-    await page.route('**/cart/change.js', () => {});
+    // a keepalive request, so the page's fetch drops it). The next page sends the kept change
+    // through change.js too, so only the requests made before the reload are held.
+    let reloading = false;
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) reloading = true;
+    });
+    await page.route('**/cart/change.js', (route) => (reloading ? route.continue() : undefined));
     await page.evaluate(() => {
       const send = window.fetch;
       window.fetch = (input, init) => (init?.keepalive ? new Promise<Response>(() => {}) : send(input, init));
@@ -226,10 +231,10 @@ for (const viewport of [
   });
 }
 
-// A date with 2 seats left takes 2 bookings, not 3. As Shopify's add.js documents it, the cart
-// keeps the 2 it can and answers 422; the toast, the drawer and the cart page all say why.
+// A date with 2 seats left takes 2 bookings, not 3. As on Shopify, the cart keeps the 2 it can
+// and answers 422; the toast, the drawer and the cart page all say why in Shopify's words.
 test('books no more seats than a date has left', async ({ page }) => {
-  const refusal = "You can't add more Intro to the Wheel - Sun, Jan 17, 2027, 10:00 AM to the cart.";
+  const refusal = 'The maximum quantity of this item is already in your cart.';
   await page.goto('/products/intro-to-the-wheel');
   const info = page.locator('.product__info');
   await info.locator('label', { hasText: 'Sun, Jan 17, 2027' }).click();
@@ -283,7 +288,7 @@ test('adds the stock there is and says why', async ({ page }) => {
   await expect(info.locator('[data-stock]')).toContainText('2');
   await info.getByLabel('Quantity').fill('5');
   await info.getByRole('button', { name: 'Add to cart' }).click();
-  await expect(page.locator('[data-toast]')).toHaveText("You can't add more Teapot - Tenmoku to the cart.");
+  await expect(page.locator('[data-toast]')).toHaveText('Only 2 items were added to your cart due to availability.');
   await expect(page.locator('#CartLink .cart-count')).toHaveText('2');
   await expect(page.locator('#CartDrawer')).toBeHidden();
   await page.locator('#CartLink').click();

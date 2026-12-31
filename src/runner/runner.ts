@@ -160,6 +160,10 @@ export class Runner {
 
     switch (match.type) {
       case 'page':
+        if (/application\/json/.test(request.headers.get('accept') ?? '')) {
+          const resource = this.resourceJson(match.route, cart);
+          if (resource) return resource;
+        }
         return this.page(url, match.route, cart, Boolean(cookieCart));
       case 'product-json': {
         const product = new DropFactory(this.store).product(match.handle);
@@ -843,6 +847,30 @@ export class Runner {
 
   private html(body: string, status: number, headers: Record<string, string>): Response {
     return new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...headers } });
+  }
+
+  /** Shopify answers most page URLs fetched with `Accept: application/json` with the resource
+      itself, `?sections=` or not (checked on a live store, 2026-12-31): a product gives
+      {"product":…}, a collection {"collection":…}, a page {"page":…}, a policy {"policy":…},
+      /collections {"collections":…}, /cart the cart and an article a 404. Only the home page,
+      search and blogs render the sections. Mirrored here (with a stub body) so a theme fetch
+      that sends the header fails in the demo too instead of only on Shopify. */
+  private resourceJson(route: PageRoute, cart: CartState): Response | null {
+    switch (route.kind) {
+      case 'cart':
+        return this.json(new CartDrop(cart, new DropFactory(this.store)).toJSON(this.site), 200, CACHE_PRIVATE);
+      case 'product':
+      case 'collection':
+      case 'page':
+      case 'policy':
+        return this.json({ [route.kind]: { handle: route.handle } }, 200, CACHE_PRIVATE);
+      case 'list-collections':
+        return this.json({ collections: [] }, 200, CACHE_PRIVATE);
+      case 'article':
+        return this.json({ errors: 'Not found' }, 404, CACHE_PRIVATE);
+      default:
+        return null;
+    }
   }
 
   private json(body: unknown, status: number, headers: Record<string, string>): Response {

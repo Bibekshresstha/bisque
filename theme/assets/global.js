@@ -124,9 +124,9 @@ export const cart = {
   async refresh() {
     const sections = cartSectionIds();
     if (!sections.length) return;
-    const response = await fetch(`${window.location.pathname}?sections=${sections.join(',')}`, {
-      headers: { Accept: 'application/json' },
-    });
+    // No `Accept: application/json` here: with it Shopify answers a product, collection, page or
+    // cart URL with that resource's JSON instead of the sections, so nothing would re-render.
+    const response = await fetch(`${window.location.pathname}?sections=${sections.join(',')}`);
     if (response.ok) applySections(await response.json());
   },
 };
@@ -181,17 +181,29 @@ async function restorePendingCart() {
     forgetPendingCart();
     return;
   }
+  // Quantities go line by line through change.js: Shopify's update.js does not look at the stock,
+  // so the leaving page's update.js beacon can leave a line over it, and change.js cuts it back.
+  let refused = false;
   try {
-    await cartRequest('cart/update.js', body, { quiet: true });
+    for (const [id, quantity] of Object.entries(body.updates ?? {})) {
+      try {
+        await cartRequest('cart/change.js', { id, quantity }, { quiet: true });
+      } catch (error) {
+        if (error instanceof TypeError) throw error;
+        refused = true;
+      }
+    }
+    if ('note' in body) await cartRequest('cart/update.js', { note: body.note }, { quiet: true });
     forgetPendingCart();
   } catch (error) {
-    // The cart answered and refused (a line gone in another tab, less stock): its state wins,
-    // so show it. A request that never got an answer leaves the copy for the next page.
+    // A request that never got an answer leaves the copy for the next page.
     if (!(error instanceof TypeError)) {
       forgetPendingCart();
-      await cart.refresh().catch(() => {});
+      refused = true;
     }
   }
+  // The cart answered and refused (a line gone in another tab, less stock): its state wins.
+  if (refused) await cart.refresh().catch(() => {});
 }
 const restoring = restorePendingCart();
 

@@ -21,12 +21,14 @@ export class CartError extends Error {
   constructor(
     readonly status: number,
     readonly description: string,
+    /** Shopify's `message`: "Cart Error" in its docs; a stock refusal repeats the description. */
+    readonly heading = 'Cart Error',
   ) {
     super(description);
   }
 
   toJSON() {
-    return { status: this.status, message: 'Cart Error', description: this.description };
+    return { status: this.status, message: this.heading, description: this.description };
   }
 }
 
@@ -37,7 +39,7 @@ export class CappedCart extends CartError {
     description: string,
     readonly state: CartState,
   ) {
-    super(422, description);
+    super(422, description, description);
   }
 }
 
@@ -110,22 +112,33 @@ export type AddItem = { id: unknown; quantity?: unknown; properties?: unknown };
 
 /* Stock, as Shopify sells a variant that tracks inventory and stops at zero ("deny"): every
    variant in the demo catalog does (the seed sets the same on the store). Lines that differ only
-   by their properties share the variant's stock. Shopify's add.js adds the most it can and still
-   answers 422 ("You can't add more … to the cart."); change.js and update.js do the same here
-   (Shopify's docs leave those open: support question). Going down is always allowed, and so is
-   a cart saved before the stock fell, as long as it does not rise. */
-function stockOf(store: Store, variantId: number): { stock: number; name: string } | null {
+   by their properties share the variant's stock. Checked on the live store (2026-12-31):
+   - add.js with `items` and change.js take the most they can and answer 422, in one of two
+     sentences: "Only 3 items were added to your cart due to availability." when the line rose
+     to the stock, "The maximum quantity of this item is already in your cart." when the cart
+     already held it all. `message` repeats `description` (the docs show "Cart Error").
+   - A sold-out variant: 422 "The product 'Everyday Mug - Tenmoku' is already sold out."
+   - update.js, and add.js with a flat `{id, quantity}`, do not look at the stock at all: they
+     answer 200 and the cart holds more than the shelf until checkout refuses it. The theme sends
+     quantities through change.js and `items` for that reason. The runner still caps update.js
+     (with change.js's words) so the demo cart never holds more than the shelf.
+   - change.js cuts a line that is already over the stock back to it, even when asked for the
+     same amount; here a cart saved before the stock fell keeps its lines until they rise.
+   Going down is always allowed. */
+function stockOf(store: Store, variantId: number): { stock: number } | null {
   const found = store.variantsById.get(variantId);
   const stock = found?.variant.inventory_quantity;
   if (!found || typeof stock !== 'number') return null;
-  return { stock: Math.max(0, stock), name: nameOf(found) };
+  return { stock: Math.max(0, stock) };
 }
 
 function nameOf({ product, variant }: { product: { title: string; variants: unknown[] }; variant: { title: string } }) {
   return product.variants.length > 1 ? `${product.title} - ${variant.title}` : product.title;
 }
 
-const cantAddMore = (name: string) => `You can't add more ${name} to the cart.`;
+const AT_MAXIMUM = 'The maximum quantity of this item is already in your cart.';
+const onlyAdded = (count: number) =>
+  count === 1 ? 'Only 1 item was added to your cart due to availability.' : `Only ${count} items were added to your cart due to availability.`;
 
 const inCart = (lines: CartLine[], variantId: number) =>
   lines.reduce((sum, line) => (line.variantId === variantId ? sum + line.quantity : sum), 0);
@@ -141,7 +154,7 @@ function capToStock(lines: CartLine[], before: CartLine[], store: Store): string
     const allowed = Math.max(limit.stock, inCart(before, variantId));
     let excess = inCart(lines, variantId) - allowed;
     if (excess <= 0) continue;
-    refusal ??= cantAddMore(limit.name);
+    refusal ??= inCart(before, variantId) >= allowed ? AT_MAXIMUM : onlyAdded(allowed);
     const own = lines.filter((line) => line.variantId === variantId).reverse();
     for (const grownOnly of [true, false]) {
       for (const line of own) {
@@ -167,12 +180,15 @@ export function addItems(state: CartState, items: AddItem[], store: Store): { st
     // Shopify's docs show both 404 and 422 for this one; the runner answers 404.
     if (!found) throw new CartError(404, 'Cannot find variant');
     const limit = stockOf(store, variantId);
-    if (!found.variant.available || limit?.stock === 0) throw new CartError(422, `The product '${nameOf(found)}' is already sold out.`);
+    if (!found.variant.available || limit?.stock === 0) {
+      const soldOut = `The product '${nameOf(found)}' is already sold out.`;
+      throw new CartError(422, soldOut, soldOut);
+    }
     let quantity = toQuantity(item.quantity, 1) || 1;
     if (limit) {
       const room = limit.stock - inCart(lines, variantId);
       if (quantity > room) {
-        refusal ??= cantAddMore(limit.name);
+        refusal ??= room > 0 ? onlyAdded(limit.stock) : AT_MAXIMUM;
         quantity = room;
         if (quantity <= 0) continue;
       }

@@ -111,36 +111,40 @@ describe('AJAX Cart API', () => {
     // The first wheel class date has 2 seats left (the product page says so).
     const date = store.product('intro-to-the-wheel')!.variants[0];
     expect(date.inventory_quantity).toBe(2);
-    const refusal = { status: 422, message: 'Cart Error', description: `You can't add more Intro to the Wheel - ${date.title} to the cart.` };
+    // Shopify's words, from a live store (2026-12-31); `message` repeats `description`.
+    const said = (description: string) => ({ status: 422, message: description, description });
+    const onlyTwo = said('Only 2 items were added to your cart due to availability.');
+    const atMaximum = said('The maximum quantity of this item is already in your cart.');
     const quantities = async (cookie: string) =>
       ((await (await get('/cart.js', cookie)).json()) as { items: Array<{ quantity: number }> }).items.map((item) => item.quantity);
 
     // add.js, as Shopify documents it: past the stock it adds the most it can, then answers 422.
     const tooMany = await postJson('/cart/add.js', { id: date.id, quantity: 3 });
     expect(tooMany.status).toBe(422);
-    expect(await tooMany.json()).toEqual(refusal);
+    expect(await tooMany.json()).toEqual(onlyTwo);
     expect(await quantities(cookieOf(tooMany))).toEqual([2]);
 
     const one = await postJson('/cart/add.js', { id: date.id, quantity: 1 });
     const oneMore = await postJson('/cart/add.js', { id: date.id, quantity: 2 }, cookieOf(one));
     expect(oneMore.status).toBe(422);
-    expect(await oneMore.json()).toEqual(refusal);
+    expect(await oneMore.json()).toEqual(onlyTwo);
     expect(await quantities(cookieOf(oneMore))).toEqual([2]);
-    // All of the stock already in the cart: the same answer, and nothing changes.
+    // All of the stock already in the cart: the other answer, and nothing changes.
     const third = await postJson('/cart/add.js', { id: date.id, quantity: 1 }, cookieOf(oneMore));
     expect(third.status).toBe(422);
-    expect(await third.json()).toEqual(refusal);
+    expect(await third.json()).toEqual(atMaximum);
     expect(await quantities(cookieOf(third))).toEqual([2]);
 
-    // change.js and update.js (Shopify's docs leave them open) cap the same way.
+    // change.js caps the same way, as on Shopify. Shopify's update.js does not look at the stock;
+    // the runner caps it too, so the demo cart never holds more than the shelf.
     const cookie = cookieOf(one);
     const raised = await postJson('/cart/change.js', { line: 1, quantity: 3 }, cookie);
     expect(raised.status).toBe(422);
-    expect(await raised.json()).toEqual(refusal);
+    expect(await raised.json()).toEqual(onlyTwo);
     expect(await quantities(cookieOf(raised))).toEqual([2]);
     const updated = await postJson('/cart/update.js', { updates: { [date.id]: 5 } }, cookie);
     expect(updated.status).toBe(422);
-    expect(await updated.json()).toEqual(refusal);
+    expect(await updated.json()).toEqual(onlyTwo);
     expect(await quantities(cookieOf(updated))).toEqual([2]);
 
     // Going down is always fine, and other lines are not held to this date's stock.
@@ -158,7 +162,7 @@ describe('AJAX Cart API', () => {
     expect(response.headers.get('set-cookie')).toBeNull();
     expect(await response.json()).toEqual({
       status: 422,
-      message: 'Cart Error',
+      message: `The product 'Everyday Mug - ${soldOut.title}' is already sold out.`,
       description: `The product 'Everyday Mug - ${soldOut.title}' is already sold out.`,
     });
   });
@@ -175,7 +179,7 @@ describe('AJAX Cart API', () => {
       throw new Error('expected the cart to cap');
     };
     const added = capped(() => addItems(state, [{ id: date, properties: { Name: 'Cy' } }], store));
-    expect(added.description).toMatch(/can't add more Intro to the Wheel/);
+    expect(added.description).toBe('The maximum quantity of this item is already in your cart.');
     expect(added.state.lines.map((line) => line.properties.Name)).toEqual(['Ana', 'Ben']);
     // Raising one line takes only the growth back: the other booking keeps its seat.
     const changed = capped(() => changeLine(state, { line: 1, quantity: 2 }, store));
