@@ -177,6 +177,12 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
+/* Shopify's wallet buttons under Check out: they take only height and corners from the theme. */
+.cart__dynamic-checkout {
+  --shopify-accelerated-checkout-button-block-size: 48px;
+  --shopify-accelerated-checkout-button-border-radius: var(--radius-button);
+  margin-top: var(--space-2);
+}
 
 /* A short screen (a phone held sideways, a laptop at 200 % zoom): a fixed footer left the lines
    a strip a few pixels tall and pushed Check out off the bottom. The whole drawer scrolls as one

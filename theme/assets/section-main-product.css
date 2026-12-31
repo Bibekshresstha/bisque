@@ -277,9 +277,37 @@ input:focus-visible + .variants__option {
 .product__add {
   flex: 1;
 }
-/* Shopify draws the accelerated checkout buttons; the theme only spaces them. */
+/* Shopify draws the accelerated checkout buttons. Branded ones (Shop Pay, PayPal...) take only
+   their height and corners from these properties; the unbranded "Buy it now" is a plain button
+   that would otherwise be Shopify's blue, so it gets the theme's secondary button. */
 .product__dynamic-checkout {
+  --shopify-accelerated-checkout-button-block-size: 48px;
+  --shopify-accelerated-checkout-button-border-radius: var(--radius-button);
   margin-top: var(--space-2);
+}
+.product__dynamic-checkout .shopify-payment-button__button--unbranded {
+  min-height: 3rem;
+  padding: 0.65rem 1.5rem;
+  border: 1.5px solid color-mix(in srgb, var(--color-text) 55%, transparent);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: var(--text-base);
+  line-height: 1.2;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+.product__dynamic-checkout .shopify-payment-button__button--unbranded:hover:not([disabled]) {
+  border-color: var(--color-text);
+  background: rgb(var(--color-text-rgb) / 0.06);
+}
+.product__dynamic-checkout .shopify-payment-button__more-options {
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
 }
 .product__dynamic-checkout:empty {
   display: none;
