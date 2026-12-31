@@ -142,6 +142,27 @@ test('cached pages pick up the cart from the cookie', async ({ page }) => {
   await expect(page.locator('#CartDrawer').getByRole('link', { name: 'Bud Vase', exact: true })).toBeVisible();
 });
 
+test('the featured planter turns in 3D in the glaze the shopper picked', async ({ page }) => {
+  await page.goto('/');
+  const planter = page.locator('.section-featured-product').filter({ hasText: 'Footed Planter' });
+  await planter.scrollIntoViewIfNeeded();
+  await planter.locator('label', { hasText: 'Iron red' }).click();
+  await expect(planter.locator('input[data-option-value="Iron red"]')).toBeChecked();
+  // A featured product leaves the home page URL alone.
+  expect(new URL(page.url()).search).toBe('');
+
+  // The model opens already in the picked glaze, then follows the picker.
+  await planter.getByRole('button', { name: 'Turn it in 3D' }).click();
+  const viewer = planter.locator('model-viewer');
+  type Viewer = HTMLElement & { loaded: boolean; variantName: string | null };
+  await expect.poll(() => viewer.evaluate((el: Viewer) => el.loaded && el.variantName), { timeout: 15_000 }).toBe('Iron red');
+  await planter.locator('label', { hasText: 'Unglazed' }).click();
+  await expect.poll(() => viewer.evaluate((el: Viewer) => el.variantName)).toBe('Unglazed');
+
+  await planter.getByRole('button', { name: 'Add to cart' }).click();
+  await expect(page.locator('#CartDrawer .cart-line')).toContainText('Unglazed');
+});
+
 test.describe('the 3D scenes', () => {
   test('come alive over their posters when motion and WebGL are allowed', async ({ page }) => {
     await page.goto('/');

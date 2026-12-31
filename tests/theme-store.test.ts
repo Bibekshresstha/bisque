@@ -25,6 +25,14 @@ function runnerWithFeaturedProduct(handle: string) {
   return new Runner({ bundle: { ...bundle, files }, store, site: BASE });
 }
 
+/** The HTML of one home page section, by its key in templates/index.json. */
+function section(html: string, key: string): string {
+  const start = html.search(new RegExp(`id="shopify-section-template--\\d+__${key}"`));
+  expect(start, `section ${key}`).toBeGreaterThan(-1);
+  const next = html.indexOf('id="shopify-section-', start + 1);
+  return html.slice(start, next === -1 ? undefined : next);
+}
+
 describe('Theme Store requirements', () => {
   it('has a featured product section with the picker, the buy buttons and Custom Liquid', async () => {
     const product = store.product('cereal-bowl')!;
@@ -46,10 +54,36 @@ describe('Theme Store requirements', () => {
   });
 
   it('shows an onboarding title when no product is chosen', async () => {
-    const html = await (await runnerWithFeaturedProduct('').handle(new Request(`${BASE}/`))).text();
+    const html = section(await (await runnerWithFeaturedProduct('').handle(new Request(`${BASE}/`))).text(), 'featured');
     expect(html).toContain('section-featured-product');
     expect(html).toContain('Your piece’s name');
     expect(html).not.toMatch(/Liquid error|FeaturedProductForm|View full details/);
+  });
+
+  it('features the planter on the home page, with its 3D model, AR and description', async () => {
+    const planter = store.product('footed-planter')!;
+    const html = section(await (await get('/')).text(), 'planter');
+    expect(html).toContain('section-featured-product');
+    expect(html).toContain(`class="product__title-link">${planter.title}</a>`);
+    expect(html).toContain('A planter on a tall thrown foot');
+    expect(html).toMatch(/<form[^>]+id="FeaturedProductForm-[^"]+"/);
+    expect(html).toContain('class="product__dynamic-checkout"');
+    // The poster comes first; the button swaps the model into the lead plate.
+    expect(html).toMatch(/data-model-lead="\d+" hidden/);
+    expect(html).toMatch(/<template data-model-template>\s*<model-viewer/);
+    expect(html).toMatch(/<button[^>]+data-shopify-xr[^>]+data-shopify-model3d-id="\d+"/);
+    const models = JSON.parse(/<script type="application\/json" data-product-models>([\s\S]*?)<\/script>/.exec(html)![1]) as { media_type: string }[];
+    expect(models.length).toBeGreaterThan(0);
+    expect(models.every((model) => model.media_type === 'model')).toBe(true);
+  });
+
+  it('puts accelerated checkout buttons on the cart page and in the cart drawer, gated on the shop', async () => {
+    const files = loadThemeFromDisk().files;
+    const gated = /\{%-? if additional_checkout_buttons -?%\}\s*<div class="cart__dynamic-checkout">\{\{ content_for_additional_checkout_buttons \}\}<\/div>/;
+    expect(files['sections/main-cart.liquid']).toMatch(gated);
+    expect(files['sections/cart-drawer.liquid']).toMatch(gated);
+    // The demo shop has no accelerated checkout, so nothing prints.
+    expect(await (await get('/cart')).text()).not.toContain('cart__dynamic-checkout');
   });
 
   it('has a Custom Liquid section on any template', async () => {

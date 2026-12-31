@@ -101,9 +101,14 @@ function currentGlaze(scope) {
   return findVariant(picker.variants, picker.selectedOptions())?.glaze || null;
 }
 
-/** Shows the glaze on the model when the GLB has a material variant of that name. */
+/** Shows the glaze on the model when the GLB has a material variant of that name. Before the
+    model has loaded its variants are unknown, so the name waits on the variant-name attribute. */
 function applyGlaze(viewer, glaze) {
   if (!viewer || !glaze) return;
+  if (!viewer.loaded) {
+    viewer.setAttribute('variant-name', glaze);
+    return;
+  }
   const names = viewer.availableVariants || [];
   if (names.includes(glaze)) viewer.variantName = glaze;
 }
@@ -113,13 +118,16 @@ function openModel(button) {
   const template = plate?.querySelector('[data-model-template]');
   if (!plate || !template || plate.classList.contains('is-live')) return;
   const scope = plate.closest('.shopify-section') || document;
-  plate.append(template.content.cloneNode(true));
-  const viewer = plate.querySelector('model-viewer');
+  // The viewer is set up before it joins the page, so it loads once, already in the chosen glaze.
+  const fragment = template.content.cloneNode(true);
+  const viewer = fragment.querySelector('model-viewer');
   if (!viewer) return;
   viewer.setAttribute('reveal', 'auto');
   viewer.setAttribute('loading', 'eager');
   if (prefersReducedMotion()) viewer.removeAttribute('auto-rotate');
+  applyGlaze(viewer, currentGlaze(scope));
   viewer.addEventListener('load', () => applyGlaze(viewer, currentGlaze(scope)), { once: true });
+  plate.append(fragment);
   plate.classList.add('is-live');
   button.hidden = true;
   window.Shopify.loadFeatures([
@@ -135,23 +143,38 @@ function openModel(button) {
   ]);
 }
 
+/** A featured product shows one plate: "Turn it" brings the model to the front, then opens it. */
+function openLeadModel(button) {
+  const list = button.closest('.product__lead')?.querySelector('[data-gallery-list]');
+  const item = list?.querySelector(`[data-media-id="${button.dataset.modelLead}"]`);
+  const open = item?.querySelector('[data-model-open]');
+  if (!open) return;
+  list.prepend(item);
+  button.hidden = true;
+  openModel(open);
+}
+
 function setupMedia() {
   const canLoad = typeof window.Shopify?.loadFeatures === 'function';
-  for (const button of document.querySelectorAll('[data-model-open]')) {
+  for (const button of document.querySelectorAll('[data-model-open], [data-model-lead]')) {
     if (canLoad) button.hidden = false;
   }
   document.addEventListener('click', (event) => {
+    const lead = event.target.closest('[data-model-lead]');
+    if (lead) return openLeadModel(lead);
     const button = event.target.closest('[data-model-open]');
     if (button) openModel(button);
   });
 
   // A new glaze brings its photo to the lead plate and repaints the model if it is open.
+  // A model that is open on the lead plate stays there: the glaze shows on it instead.
   document.addEventListener('variant:change', (event) => {
     const { variant } = event.detail;
     const scope = event.target;
     const list = scope.querySelector('[data-gallery-list]');
     const item = variant.media && list?.querySelector(`[data-media-id="${variant.media}"]`);
-    if (item && list.firstElementChild !== item) {
+    const leadIsLive = Boolean(list?.firstElementChild?.querySelector('.product__plate.is-live'));
+    if (item && list.firstElementChild !== item && !leadIsLive) {
       const image = item.querySelector('img');
       if (image) image.loading = 'eager';
       list.prepend(item);
@@ -161,11 +184,12 @@ function setupMedia() {
   });
 
   // Augmented reality: Shopify shows the button only on devices that can place the model.
-  const models = document.querySelector('[data-product-models]');
-  if (models && canLoad) {
+  // A page can hold a product section and a featured product, so every model list is added.
+  const lists = [...document.querySelectorAll('[data-product-models]')];
+  if (lists.length > 0 && canLoad) {
     const setup = () => {
       try {
-        window.ShopifyXR.addModels(JSON.parse(models.textContent));
+        window.ShopifyXR.addModels(lists.flatMap((list) => JSON.parse(list.textContent)));
         window.ShopifyXR.setupXRElements();
       } catch {
         /* AR stays hidden; the 3D plate still works */

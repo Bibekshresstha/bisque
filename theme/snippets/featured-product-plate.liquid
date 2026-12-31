@@ -1,11 +1,12 @@
 {%- doc -%}
-  One plate in the featured product's photo stack (only the first one shows).
+  One plate in the featured product's photo stack (only the first one shows). A 3D model shows its
+  poster first; Shopify's model viewer replaces it when the shopper asks to turn the pot.
 
   @param {object} media - the product media
   @param {string} title - the product title, the fallback alt text
 {%- enddoc -%}
 {%- assign alt = media.alt | default: title -%}
-<li class="product__plate-item" data-media-id="{{ media.id }}">
+<li class="product__plate-item{% if media.media_type == 'model' %} product__plate-item--model{% endif %}" data-media-id="{{ media.id }}">
   <figure class="product__plate media" style="--ratio: {{ media.preview_image.aspect_ratio | default: 0.8 }}">
     {{
       media.preview_image
@@ -16,5 +17,14 @@
         loading: 'lazy',
         alt: alt
     }}
+    {%- if media.media_type == 'model' -%}
+      <button type="button" class="product__turn button button--secondary button--small" data-model-open hidden>
+        {% render 'icon', name: 'turn' %}
+        <span>{{ 'products.product.view_3d' | t }}</span>
+      </button>
+      <template data-model-template>
+        {{ media | model_viewer_tag: image_size: '1024x' }}
+      </template>
+    {%- endif -%}
   </figure>
 </li>

@@ -344,8 +344,14 @@ input:focus-visible + .variants__option {
 .product__plates--lead > :not(:first-child) {
   display: none;
 }
+.product__lead {
+  position: relative;
+}
 .product--featured .product__title {
   font-size: var(--h2);
+}
+.product--featured .product__text {
+  max-width: 30em;
 }
 .product__title-link {
   color: inherit;

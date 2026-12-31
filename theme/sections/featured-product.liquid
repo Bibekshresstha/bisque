@@ -8,22 +8,51 @@
   assign form_id = 'FeaturedProductForm-' | append: section.id
   assign current_variant = product.selected_or_first_available_variant
   assign lead_media = current_variant.featured_media | default: product.featured_media
+  assign models = product.media | where: 'media_type', 'model'
+  assign first_model = models | first
 -%}
 <div class="section featured-product color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
   <div class="page-width product product--featured{% if section.settings.media_position == 'right' %} product--media-right{% endif %}">
     <div class="product__media">
       {%- if product.media.size > 0 -%}
-        {%- comment -%} One plate shows; picking a glaze brings that glaze's photo to the front. {%- endcomment -%}
-        <ul class="product__plates product__plates--lead" role="list" data-gallery-list>
-          {%- if lead_media -%}
-            {%- render 'featured-product-plate', media: lead_media, title: product.title -%}
-          {%- endif -%}
-          {%- for media in product.media -%}
-            {%- if media.id != lead_media.id -%}
-              {%- render 'featured-product-plate', media: media, title: product.title -%}
+        {%- comment -%}
+          One plate shows; picking a glaze brings that glaze's photo to the front. When the piece has a
+          3D model, "Turn it" moves the model to the front and Shopify's viewer takes over the plate.
+        {%- endcomment -%}
+        <div class="product__lead">
+          <ul class="product__plates product__plates--lead" role="list" data-gallery-list>
+            {%- if lead_media -%}
+              {%- render 'featured-product-plate', media: lead_media, title: product.title -%}
             {%- endif -%}
-          {%- endfor -%}
-        </ul>
+            {%- for media in product.media -%}
+              {%- if media.id != lead_media.id -%}
+                {%- render 'featured-product-plate', media: media, title: product.title -%}
+              {%- endif -%}
+            {%- endfor -%}
+          </ul>
+          {%- if first_model and lead_media.media_type != 'model' -%}
+            <button type="button" class="product__turn button button--secondary button--small" data-model-lead="{{ first_model.id }}" hidden>
+              {% render 'icon', name: 'turn' %}
+              <span>{{ 'products.product.view_3d' | t }}</span>
+            </button>
+          {%- endif -%}
+        </div>
+        {%- if first_model -%}
+          <button
+            type="button"
+            class="button button--secondary button--full product__xr"
+            data-shopify-xr
+            data-shopify-model3d-id="{{ first_model.id }}"
+            data-shopify-title="{{ product.title | escape }}"
+            data-shopify-xr-hidden
+          >
+            {% render 'icon', name: 'ar' %}
+            <span>{{ 'products.product.view_in_space' | t }}</span>
+          </button>
+          <script type="application/json" data-product-models>
+            {{ models | json }}
+          </script>
+        {%- endif -%}
       {%- else -%}
         <figure class="product__plate media">{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}</figure>
       {%- endif -%}
@@ -64,6 +93,11 @@
           {%- when 'buy_buttons' -%}
             {%- if product -%}
               {% render 'product-buy-buttons', product: product, section_id: section.id, form_id: form_id, block: block, show_dynamic_checkout: block.settings.show_dynamic_checkout %}
+            {%- endif -%}
+
+          {%- when 'description' -%}
+            {%- if product.description != blank -%}
+              <div class="product__text prose" {{ block.shopify_attributes }}>{{ product.description }}</div>
             {%- endif -%}
 
           {%- when 'text' -%}
@@ -176,6 +210,11 @@
       ]
     },
     {
+      "type": "description",
+      "name": "t:sections.featured_product.blocks.description.name",
+      "limit": 1
+    },
+    {
       "type": "text",
       "name": "t:sections.featured_product.blocks.text.name",
       "settings": [
@@ -214,6 +253,9 @@
         },
         {
           "type": "price"
+        },
+        {
+          "type": "description"
         },
         {
           "type": "variant_picker"

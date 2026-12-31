@@ -1331,6 +1331,9 @@
         },
         "details_link": {
           "name": "Link to the product page"
+        },
+        "description": {
+          "name": "Description"
         }
       },
       "presets": {

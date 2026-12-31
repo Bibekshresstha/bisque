@@ -161,6 +161,47 @@
         "firing-3"
       ]
     },
+    "planter": {
+      "type": "featured-product",
+      "blocks": {
+        "title": {
+          "type": "title"
+        },
+        "price": {
+          "type": "price"
+        },
+        "description": {
+          "type": "description"
+        },
+        "variant_picker": {
+          "type": "variant_picker"
+        },
+        "buy_buttons": {
+          "type": "buy_buttons",
+          "settings": {
+            "show_dynamic_checkout": true
+          }
+        },
+        "details_link": {
+          "type": "details_link"
+        }
+      },
+      "block_order": [
+        "title",
+        "price",
+        "description",
+        "variant_picker",
+        "buy_buttons",
+        "details_link"
+      ],
+      "settings": {
+        "product": "footed-planter",
+        "media_position": "left",
+        "color_scheme": "scheme-1",
+        "padding_top": 88,
+        "padding_bottom": 88
+      }
+    },
     "story": {
       "type": "image-with-text",
       "settings": {
@@ -374,6 +415,7 @@
     "shelves",
     "glazes",
     "kiln",
+    "planter",
     "story",
     "classes",
     "care",
