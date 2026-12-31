@@ -1,0 +1,132 @@
+{{ 'section-hero.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign image = section.settings.image
+  assign primary_link = section.settings.button_link | default: routes.all_products_collection_url
+-%}
+<div class="section hero color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="hero__inner">
+    <div class="hero__copy">
+      {%- if section.settings.heading != blank -%}
+        <h1 class="hero__title">{{ section.settings.heading }}</h1>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="hero__text">{{ section.settings.text }}</div>
+      {%- endif -%}
+      <div class="hero__actions">
+        {%- if section.settings.button_label != blank -%}
+          <a class="button" href="{{ primary_link }}">{{ section.settings.button_label }}</a>
+        {%- endif -%}
+        {%- if section.settings.button2_label != blank and section.settings.button2_link != blank -%}
+          <a class="button button--secondary" href="{{ section.settings.button2_link }}">{{ section.settings.button2_label }}</a>
+        {%- endif -%}
+      </div>
+    </div>
+    <figure class="hero__plate">
+      <div class="hero__media media" style="--ratio: {% if image %}{{ image.aspect_ratio }}{% else %}4 / 5{% endif %}">
+        {%- if image -%}
+          {%- if section.index == 1 -%}
+            {{ image | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 58vw, 100vw', widths: '480, 720, 960, 1200, 1440', preload: true, fetchpriority: 'high', loading: 'eager', alt: image.alt }}
+          {%- else -%}
+            {{ image | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 58vw, 100vw', widths: '480, 720, 960, 1200, 1440', loading: 'lazy', alt: image.alt }}
+          {%- endif -%}
+        {%- else -%}
+          {{ 'product-apparel-1' | placeholder_svg_tag: 'placeholder' }}
+        {%- endif -%}
+      </div>
+      {%- if section.settings.caption != blank -%}
+        <figcaption class="hero__caption">{{ section.settings.caption }}</figcaption>
+      {%- endif -%}
+    </figure>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.hero.name",
+  "tag": "section",
+  "class": "section-hero",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:sections.hero.settings.image.label",
+      "info": "t:sections.hero.settings.image.info"
+    },
+    {
+      "type": "text",
+      "id": "caption",
+      "label": "t:sections.hero.settings.caption.label",
+      "info": "t:sections.hero.settings.caption.info"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:sections.hero.settings.heading.label",
+      "default": "Made on the wheel, fired in our own kiln"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:sections.hero.settings.text.label",
+      "default": "<p>Stoneware and porcelain for the table and the shelf, thrown by hand in a small studio.</p>"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:sections.hero.settings.button_label.label",
+      "default": "Shop the shelves"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "t:sections.hero.settings.button_link.label"
+    },
+    {
+      "type": "text",
+      "id": "button2_label",
+      "label": "t:sections.hero.settings.button2_label.label",
+      "default": "Book a wheel class"
+    },
+    {
+      "type": "url",
+      "id": "button2_link",
+      "label": "t:sections.hero.settings.button2_link.label"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.hero.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.hero.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.hero.settings.padding_top.label",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.hero.settings.padding_bottom.label",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.hero.presets.name"
+    }
+  ]
+}
+{% endschema %}

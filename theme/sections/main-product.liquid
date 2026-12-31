@@ -1,0 +1,656 @@
+{{ 'section-main-product.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign studio = product.metafields.bisque
+  assign form_id = 'ProductForm-' | append: section.id
+  assign media_count = product.media.size
+  assign is_class = false
+  if product.type == 'Class'
+    assign is_class = true
+  endif
+  assign edition_handle = studio.edition.value | handle
+  assign size_option = product.options_with_values | where: 'name', 'Size' | first
+  assign glaze_option = product.options_with_values | where: 'name', 'Glaze' | first
+  assign single_option = false
+  if product.options.size == 1 and product.has_only_default_variant == false
+    assign single_option = true
+  endif
+  assign models = product.media | where: 'media_type', 'model'
+-%}
+<div class="section product-page color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width product">
+    <div class="product__media" data-gallery>
+      <ul class="product__plates" role="list" data-gallery-list>
+        {%- for media in product.media -%}
+          {%- liquid
+            assign loading = 'lazy'
+            assign preload = false
+            if forloop.first
+              assign loading = 'eager'
+              assign preload = true
+            endif
+          -%}
+          <li class="product__plate-item{% if media.media_type == 'model' %} product__plate-item--model{% endif %}" data-media-id="{{ media.id }}">
+            <figure class="product__plate media" style="--ratio: {{ media.preview_image.aspect_ratio | default: 0.8 }}">
+              {{
+                media.preview_image
+                | image_url: width: 1600
+                | image_tag:
+                  sizes: '(min-width: 990px) 54vw, 88vw',
+                  widths: '540, 720, 960, 1200, 1600',
+                  loading: loading,
+                  preload: preload,
+                  alt: media.alt
+              }}
+              {%- if media.media_type == 'model' -%}
+                <button type="button" class="product__turn button button--secondary button--small" data-model-open hidden>
+                  {% render 'icon', name: 'turn' %}
+                  <span>{{ 'products.product.view_3d' | t }}</span>
+                </button>
+                <template data-model-template>
+                  {{ media | model_viewer_tag: image_size: '1024x' }}
+                </template>
+              {%- endif -%}
+            </figure>
+          </li>
+        {%- else -%}
+          <li class="product__plate-item">
+            <figure class="product__plate media">{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}</figure>
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- if media_count > 1 -%}
+        <p class="product__media-hint text-sm muted">{{ 'products.product.media_count' | t: count: media_count }}</p>
+      {%- endif -%}
+      {%- if models.size > 0 -%}
+        {%- assign first_model = models | first -%}
+        <button
+          type="button"
+          class="button button--secondary button--full product__xr"
+          data-shopify-xr
+          data-shopify-model3d-id="{{ first_model.id }}"
+          data-shopify-title="{{ product.title | escape }}"
+          data-shopify-xr-hidden
+        >
+          {% render 'icon', name: 'ar' %}
+          <span>{{ 'products.product.view_in_space' | t }}</span>
+        </button>
+        <script type="application/json" data-product-models>
+          {{ models | json }}
+        </script>
+      {%- endif -%}
+    </div>
+
+    <div class="product__info">
+      <nav class="breadcrumbs" aria-label="{{ 'general.breadcrumbs.label' | t }}">
+        <ol>
+          <li><a href="{{ routes.root_url }}">{{ 'general.breadcrumbs.home' | t }}</a></li>
+          {%- liquid
+            # A store can replace the built-in /collections/all with its own "all" collection; that one
+            # holds every product, so it says nothing about where this one sits.
+            assign crumb = nil
+            for candidate in product.collections
+              if candidate.handle != 'all' and candidate.handle != 'one-of-a-kind'
+                assign crumb = candidate
+                break
+              endif
+            endfor
+          -%}
+          {%- if crumb -%}
+            <li><a href="{{ crumb.url }}">{{ crumb.title }}</a></li>
+          {%- endif -%}
+          <li aria-current="page">{{ product.title }}</li>
+        </ol>
+      </nav>
+
+      {%- for block in section.blocks -%}
+        {%- case block.type -%}
+          {%- when '@app' -%}
+            {% render block %}
+
+          {%- when 'title' -%}
+            <div class="product__title-block" {{ block.shopify_attributes }}>
+              <h1 class="product__title">{{ product.title }}</h1>
+              <p class="product__kind">
+                {%- if is_class -%}
+                  {{- 'products.product.class_with' | t: maker: studio.maker.value -}}
+                {%- elsif studio.maker.value != blank -%}
+                  {{- 'products.product.thrown_by' | t: kind: product.type, maker: studio.maker.value -}}
+                {%- else -%}
+                  {{- product.type -}}
+                {%- endif -%}
+              </p>
+              {% render 'edition-stamp', product: product, class: 'product__stamp' %}
+            </div>
+
+          {%- when 'price' -%}
+            <div class="product__price" {{ block.shopify_attributes }} data-product-price>
+              {% render 'price', product: product, variant: current_variant, class: 'price--large' %}
+            </div>
+
+          {%- when 'variant_picker' -%}
+            {%- unless product.has_only_default_variant -%}
+              <variant-picker class="variants" {{ block.shopify_attributes }}>
+                <div class="variants__groups{% unless single_option %} js-only{% endunless %}">
+                  {%- for option in product.options_with_values -%}
+                    {%- liquid
+                      assign is_glaze = false
+                      if option.name == 'Glaze'
+                        assign is_glaze = true
+                      endif
+                      assign selected_name = option.selected_value
+                    -%}
+                    <fieldset class="variants__group{% if is_glaze %} variants__group--glaze{% endif %}">
+                      <legend class="variants__legend">
+                        {{- option.name -}}
+                        {%- if is_glaze %}<span class="variants__current" data-option-current="{{ option.position }}">{{ selected_name }}</span>{% endif -%}
+                      </legend>
+                      <div class="variants__options">
+                        {%- for value in option.values -%}
+                          {%- liquid
+                            assign value_id = section.id | append: '-' | append: option.position | append: '-' | append: forloop.index
+                            assign glaze = nil
+                            if is_glaze
+                              assign glaze_handle = value.name | handle
+                              assign glaze = shop.metaobjects.glaze[glaze_handle]
+                            endif
+                            if single_option
+                              assign input_name = 'id'
+                              assign input_value = value.variant.id
+                            else
+                              assign input_name = section.id | append: '-option-' | append: option.position
+                              assign input_value = value.name
+                            endif
+                          -%}
+                          <input
+                            type="radio"
+                            class="visually-hidden"
+                            id="{{ value_id }}"
+                            name="{{ input_name | escape }}"
+                            value="{{ input_value | escape }}"
+                            {% if single_option %}form="{{ form_id }}"{% endif %}
+                            data-option-position="{{ option.position }}"
+                            data-option-value="{{ value.name | escape }}"
+                            {% if value.selected %}checked{% endif %}
+                          >
+                          <label for="{{ value_id }}" class="variants__option{% if is_glaze %} variants__option--glaze{% endif %}{% unless value.available %} is-unavailable{% endunless %}">
+                            {%- if is_glaze -%}
+                              {%- assign swatch = glaze.swatch.value | default: '#c9ab8b' -%}
+                              <span class="tile tile--large" style="--glaze: {{ swatch }}; --break: {{ glaze.pbr.value.break | default: swatch }};" aria-hidden="true"></span>
+                              <span class="variants__name">{{ value.name }}</span>
+                              {%- if glaze.finish.value != blank -%}
+                                <span class="variants__meta">{{ glaze.finish.value }}</span>
+                              {%- endif -%}
+                              {%- if glaze.description.value != blank -%}
+                                <span class="visually-hidden">. {{ glaze.description.value }}</span>
+                              {%- endif -%}
+                            {%- else -%}
+                              <span class="variants__name">{{ value.name }}</span>
+                              {%- if option.name == 'Date' and value.variant -%}
+                                <span class="variants__meta">
+                                  {%- if value.variant.available -%}
+                                    {{ 'products.product.seats_left' | t: count: value.variant.inventory_quantity }}
+                                  {%- else -%}
+                                    {{ 'products.product.class_full' | t }}
+                                  {%- endif -%}
+                                </span>
+                              {%- elsif value.variant and product.price_varies -%}
+                                <span class="variants__meta tabular">{{ value.variant.price | money }}</span>
+                              {%- endif -%}
+                            {%- endif -%}
+                            {%- unless value.available -%}
+                              <span class="visually-hidden">, {{ 'products.product.unavailable' | t }}</span>
+                            {%- endunless -%}
+                          </label>
+                        {%- endfor -%}
+                      </div>
+                    </fieldset>
+                    {%- if is_glaze -%}
+                      {%- liquid
+                        assign current_glaze_handle = selected_name | handle
+                        assign current_glaze = shop.metaobjects.glaze[current_glaze_handle]
+                      -%}
+                      <p class="variants__note text-sm" data-glaze-note aria-hidden="true">
+                        {{- current_glaze.description.value -}}
+                      </p>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </div>
+                {%- unless single_option -%}
+                  <noscript>
+                    <div class="field">
+                      <label class="field__label" for="Variant-{{ section.id }}">{{ product.options | join: ', ' }}</label>
+                      <select id="Variant-{{ section.id }}" class="select" name="id" form="{{ form_id }}">
+                        {%- for variant in product.variants -%}
+                          <option value="{{ variant.id }}"{% if variant == current_variant %} selected{% endif %}{% unless variant.available %} disabled{% endunless %}>
+                            {{ variant.title }}, {{ variant.price | money }}
+                          </option>
+                        {%- endfor -%}
+                      </select>
+                    </div>
+                  </noscript>
+                {%- endunless -%}
+                <script type="application/json" data-variants>
+                  [
+                    {%- for variant in product.variants -%}
+                      {%- liquid
+                        assign variant_height = variant.metafields.bisque.height_cm.value | default: studio.height_cm.value
+                        assign variant_width = variant.metafields.bisque.width_cm.value | default: studio.width_cm.value
+                      -%}
+                      {
+                        "id": {{ variant.id }},
+                        "options": {{ variant.options | json }},
+                        "available": {{ variant.available | json }},
+                        "price": {{ variant.price | money | json }},
+                        "compare": {% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money | json }}{% else %}null{% endif %},
+                        "media": {{ variant.featured_media.id | default: 0 }},
+                        {%- if glaze_option %}
+                          {%- liquid
+                            assign glaze_index = glaze_option.position | minus: 1
+                            assign variant_glaze = variant.options[glaze_index]
+                            assign variant_glaze_handle = variant_glaze | handle
+                          -%}
+                          "glaze": {{ variant_glaze | json }},
+                          "note": {{ shop.metaobjects.glaze[variant_glaze_handle].description.value | default: '' | json }},
+                        {%- endif %}
+                        "height": {% if variant_height %}{% capture h %}{% render 'unit-value', value: variant_height %}{% endcapture %}{{ h | strip | json }}{% else %}null{% endif %},
+                        "width": {% if variant_width %}{% capture w %}{% render 'unit-value', value: variant_width %}{% endcapture %}{{ w | strip | json }}{% else %}null{% endif %},
+                        "stock": {% capture stock %}{% render 'stock-line', product: product, variant: variant %}{% endcapture %}{{ stock | strip | json }}
+                      }{% unless forloop.last %},{% endunless %}
+                    {%- endfor -%}
+                  ]
+                </script>
+              </variant-picker>
+            {%- endunless -%}
+
+          {%- when 'buy_buttons' -%}
+            <product-form class="product__buy" data-sticky-source {{ block.shopify_attributes }}>
+              {%- form 'product', product, id: form_id, novalidate: 'novalidate' -%}
+                {%- unless single_option -%}
+                  <input
+                    type="hidden"
+                    name="id"
+                    value="{{ current_variant.id }}"
+                    data-variant-id
+                    {% unless product.has_only_default_variant %}disabled{% endunless %}
+                  >
+                {%- endunless -%}
+                <div class="product__buy-row">
+                  {%- unless is_class or edition_handle == 'one-of-a-kind' -%}
+                    <div class="quantity">
+                      <button type="button" data-qty-step="-1">
+                        {% render 'icon', name: 'minus' %}
+                        <span class="visually-hidden">{{ 'products.product.decrease' | t }}</span>
+                      </button>
+                      <label class="visually-hidden" for="Quantity-{{ section.id }}">{{ 'products.product.quantity' | t }}</label>
+                      <input id="Quantity-{{ section.id }}" type="number" name="quantity" value="1" min="1" max="99" inputmode="numeric">
+                      <button type="button" data-qty-step="1">
+                        {% render 'icon', name: 'plus' %}
+                        <span class="visually-hidden">{{ 'products.product.increase' | t }}</span>
+                      </button>
+                    </div>
+                  {%- else -%}
+                    <input type="hidden" name="quantity" value="1">
+                  {%- endunless -%}
+                  {%- liquid
+                    if is_class
+                      assign label_available = 'products.product.book_seat' | t
+                      assign label_sold = 'products.product.class_full' | t
+                    else
+                      assign label_available = 'products.product.add_to_cart' | t
+                      assign label_sold = 'products.product.sold_out' | t
+                    endif
+                  -%}
+                  <button
+                    type="submit"
+                    class="button product__add"
+                    {% unless current_variant.available %}aria-disabled="true"{% endunless %}
+                    data-add-button
+                    data-label-available="{{ label_available | escape }}"
+                    data-label-sold="{{ label_sold | escape }}"
+                  >
+                    <span data-add-label>
+                      {%- if current_variant.available -%}{{ label_available }}{%- else -%}{{ label_sold }}{%- endif -%}
+                    </span>
+                  </button>
+                </div>
+              {%- endform -%}
+              <p class="product__stock text-sm" data-stock>
+                {%- render 'stock-line', product: product, variant: current_variant -%}
+              </p>
+            </product-form>
+
+          {%- when 'details' -%}
+            <div class="product__details" {{ block.shopify_attributes }}>
+              {%- liquid
+                assign details_heading = block.settings.heading
+                if is_class and block.settings.class_heading != blank
+                  assign details_heading = block.settings.class_heading
+                endif
+              -%}
+              {%- if details_heading != blank -%}
+                <h2 class="product__subhead">{{ details_heading }}</h2>
+              {%- endif -%}
+              <dl class="specs">
+                {%- if is_class -%}
+                  {%- if studio.class_length.value != blank -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.length' | t }}</dt><dd>{{ studio.class_length.value }}</dd></div>
+                  {%- endif -%}
+                  {%- if studio.class_seats.value -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.seats' | t }}</dt><dd>{{ 'products.specs.seats_value' | t: count: studio.class_seats.value }}</dd></div>
+                  {%- endif -%}
+                  {%- if studio.class_level.value != blank -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.level' | t }}</dt><dd>{{ studio.class_level.value }}</dd></div>
+                  {%- endif -%}
+                  {%- if studio.clay_body.value != blank -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.clay_body' | t }}</dt><dd>{{ studio.clay_body.value }}</dd></div>
+                  {%- endif -%}
+                {%- else -%}
+                  {%- liquid
+                    assign variant_height = current_variant.metafields.bisque.height_cm.value | default: studio.height_cm.value
+                    assign variant_width = current_variant.metafields.bisque.width_cm.value | default: studio.width_cm.value
+                  -%}
+                  {%- if variant_height -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.height' | t }}</dt><dd data-spec="height">{% render 'unit-value', value: variant_height %}</dd></div>
+                  {%- endif -%}
+                  {%- if variant_width -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.width' | t }}</dt><dd data-spec="width">{% render 'unit-value', value: variant_width %}</dd></div>
+                  {%- endif -%}
+                  {%- if studio.capacity_ml.value -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.capacity' | t }}</dt><dd>{% render 'unit-value', value: studio.capacity_ml.value, kind: 'volume' %}</dd></div>
+                  {%- endif -%}
+                  {%- if studio.clay_body.value != blank -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.clay_body' | t }}</dt><dd>{{ studio.clay_body.value }}</dd></div>
+                  {%- endif -%}
+                  {%- if studio.cone.value != blank -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.firing' | t }}</dt><dd>{{ 'products.specs.firing_value' | t: cone: studio.cone.value }}</dd></div>
+                  {%- endif -%}
+                  <div class="specs__row">
+                    <dt>{{ 'products.specs.use' | t }}</dt>
+                    <dd>
+                      {%- if studio.food_safe.value -%}
+                        {%- capture use_list -%}
+                          {{- 'products.specs.food_safe' | t -}}
+                          {%- if studio.dishwasher_safe.value %}, {{ 'products.specs.dishwasher_safe' | t }}{% endif -%}
+                          {%- if studio.microwave_safe.value %}, {{ 'products.specs.microwave_safe' | t }}{% endif -%}
+                        {%- endcapture -%}
+                        {{ use_list }}
+                      {%- else -%}
+                        {{ 'products.specs.not_food_safe' | t }}
+                      {%- endif -%}
+                    </dd>
+                  </div>
+                  {%- if studio.batch.value != blank -%}
+                    <div class="specs__row"><dt>{{ 'products.specs.batch' | t }}</dt><dd>{{ studio.batch.value }}</dd></div>
+                  {%- endif -%}
+                {%- endif -%}
+              </dl>
+            </div>
+
+          {%- when 'drawing' -%}
+            {%- if studio.profile.value.outline != blank -%}
+              <div class="product__drawing" {{ block.shopify_attributes }}>
+                {%- if block.settings.heading != blank -%}
+                  <h2 class="product__subhead">{{ block.settings.heading }}</h2>
+                {%- endif -%}
+                <div data-drawing-slot>
+                  {%- assign drawing_id = 'PotDrawing-' | append: section.id -%}
+                  {% render 'pot-drawing', product: product, variant: current_variant, id: drawing_id %}
+                </div>
+                {%- if size_option -%}
+                  {%- for variant in product.variants -%}
+                    {%- assign drawing_id = 'PotDrawing-' | append: section.id | append: '-' | append: variant.id -%}
+                    <template data-drawing-for="{{ variant.id }}">
+                      {%- render 'pot-drawing', product: product, variant: variant, id: drawing_id -%}
+                    </template>
+                  {%- endfor -%}
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+
+          {%- when 'description' -%}
+            {%- if product.description != blank -%}
+              <div class="product__description prose" {{ block.shopify_attributes }}>{{ product.description }}</div>
+            {%- endif -%}
+
+          {%- when 'collapsible' -%}
+            {%- if block.settings.content != blank -%}
+              <details class="product__tab" {{ block.shopify_attributes }}>
+                <summary>{{ block.settings.heading }}{% render 'icon', name: 'plus' %}</summary>
+                <div class="prose">{{ block.settings.content }}</div>
+              </details>
+            {%- endif -%}
+
+          {%- when 'text' -%}
+            <div class="product__text {{ block.settings.style }}" {{ block.shopify_attributes }}>{{ block.settings.text }}</div>
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+  </div>
+
+  {%- if section.settings.sticky_bar -%}
+    <sticky-add class="sticky-add color-{{ section.settings.color_scheme }}" hidden>
+      <div class="sticky-add__text">
+        <p class="sticky-add__title">{{ product.title }}</p>
+        <p class="text-sm" data-sticky-price>{% render 'price', product: product, variant: current_variant %}</p>
+      </div>
+      <button type="submit" form="{{ form_id }}" class="button button--small" data-sticky-button{% unless current_variant.available %} aria-disabled="true"{% endunless %}>
+        {%- if is_class -%}{{ 'products.product.book_seat' | t }}{%- else -%}{{ 'products.product.add_to_cart' | t }}{%- endif -%}
+      </button>
+    </sticky-add>
+  {%- endif -%}
+</div>
+
+<script src="{{ 'product.js' | asset_url }}" type="module"></script>
+<script type="application/json" data-recently-viewed-entry>
+  {
+    "handle": {{ product.handle | json }},
+    "title": {{ product.title | json }},
+    "url": {{ product.url | json }},
+    "kind": {{ product.type | json }},
+    "price": {{ product.price_min | money | json }},
+    "from": {{ product.price_varies | json }},
+    "image": {% if product.featured_image %}{{ product.featured_image | image_url: width: 480 | json }}{% else %}null{% endif %},
+    "alt": {{ product.featured_image.alt | default: product.title | json }}
+  }
+</script>
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": {{ product.title | json }},
+    "description": {{ product.description | strip_html | strip | json }},
+    "url": {{ request.origin | append: product.url | json }},
+    {%- if product.featured_image %}
+      "image": ["https:{{ product.featured_image | image_url: width: 1200 }}"],
+    {%- endif %}
+    "brand": { "@type": "Brand", "name": {{ settings.logo_text | default: product.vendor | json }} },
+    {%- if studio.clay_body.value != blank %}
+      "material": {{ studio.clay_body.value | json }},
+    {%- endif %}
+    "offers": [
+      {%- for variant in product.variants -%}
+        {
+          "@type": "Offer",
+          "name": {{ variant.title | json }},
+          {%- if variant.sku != blank %}"sku": {{ variant.sku | json }},{% endif %}
+          "availability": "http://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
+          "price": {{ variant.price | divided_by: 100.0 | json }},
+          "priceCurrency": {{ cart.currency.iso_code | json }},
+          "url": {{ request.origin | append: variant.url | json }}
+        }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ]
+  }
+</script>
+{% schema %}
+{
+  "name": "t:sections.main_product.name",
+  "tag": "section",
+  "class": "section-main-product",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.main_product.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky_bar",
+      "label": "t:sections.main_product.settings.sticky_bar.label",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:sections.main_product.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_product.settings.padding_top.label",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_product.settings.padding_bottom.label",
+      "default": 72
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    },
+    {
+      "type": "title",
+      "name": "t:sections.main_product.blocks.title.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "price",
+      "name": "t:sections.main_product.blocks.price.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "variant_picker",
+      "name": "t:sections.main_product.blocks.variant_picker.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main_product.blocks.variant_picker.settings.paragraph__1.content"
+        }
+      ]
+    },
+    {
+      "type": "buy_buttons",
+      "name": "t:sections.main_product.blocks.buy_buttons.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "details",
+      "name": "t:sections.main_product.blocks.details.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main_product.blocks.details.settings.paragraph__1.content"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "t:sections.main_product.blocks.details.settings.heading.label",
+          "default": "The piece"
+        },
+        {
+          "type": "text",
+          "id": "class_heading",
+          "label": "t:sections.main_product.blocks.details.settings.class_heading.label",
+          "default": "The class"
+        }
+      ]
+    },
+    {
+      "type": "drawing",
+      "name": "t:sections.main_product.blocks.drawing.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main_product.blocks.drawing.settings.paragraph__1.content"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "t:sections.main_product.blocks.drawing.settings.heading.label",
+          "default": "Drawn to scale"
+        }
+      ]
+    },
+    {
+      "type": "description",
+      "name": "t:sections.main_product.blocks.description.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "collapsible",
+      "name": "t:sections.main_product.blocks.collapsible.name",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "t:sections.main_product.blocks.collapsible.settings.heading.label",
+          "default": "Care"
+        },
+        {
+          "type": "richtext",
+          "id": "content",
+          "label": "t:sections.main_product.blocks.collapsible.settings.content.label",
+          "default": "<p>Wash by hand or on the top rack where the piece says it is dishwasher safe. Avoid sudden changes of temperature: no frozen pot into a hot oven.</p>"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "t:sections.main_product.blocks.text.name",
+      "settings": [
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "t:sections.main_product.blocks.text.settings.text.label",
+          "default": "<p>Wrapped in paper and double-boxed. Ships within three working days.</p>"
+        },
+        {
+          "type": "select",
+          "id": "style",
+          "label": "t:sections.main_product.blocks.text.settings.style.label",
+          "options": [
+            {
+              "value": "text-sm",
+              "label": "t:sections.main_product.blocks.text.settings.style.options__1.label"
+            },
+            {
+              "value": "text-base",
+              "label": "t:sections.main_product.blocks.text.settings.style.options__2.label"
+            }
+          ],
+          "default": "text-sm"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

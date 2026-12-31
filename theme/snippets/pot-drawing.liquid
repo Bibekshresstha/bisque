@@ -1,0 +1,88 @@
+{%- doc -%}
+  A scale drawing of the pot in the archaeological convention: the outline, the wall in
+  section on the left half, the centre line, and a mug drawn beside it for scale. Built
+  from the product's bisque.profile metafield (centimetres, y down, origin at the rim's centre).
+
+  @param {object} product - the product
+  @param {object} [variant] - the selected variant (sized pieces scale the drawing)
+  @param {string} [id] - id for the caption
+{%- enddoc -%}
+{%- liquid
+  assign profile = product.metafields.bisque.profile.value
+-%}
+{%- if profile and profile.outline != blank -%}
+  {%- liquid
+    assign base_h = profile.outline_height | default: profile.height | times: 1.0
+    assign k = 1.0
+    if variant and variant.metafields.bisque.height_cm.value
+      assign k = variant.metafields.bisque.height_cm.value | times: 1.0 | divided_by: profile.height
+    endif
+    assign ph = base_h | times: k
+    assign pw = profile.width | times: k
+    assign mug_h = 9.5
+    assign tallest = ph | at_least: mug_h
+    assign m = 1.0
+    assign base_y = tallest | plus: m
+    assign pot_x = pw | divided_by: 2.0 | plus: m
+    assign pot_y = base_y | minus: ph
+    assign mug_x = pw | plus: m | plus: 7.25
+    assign mug_y = base_y | minus: mug_h
+    assign width = pw | plus: 16.5
+    assign bar_y = base_y | plus: 1.6
+    assign height = bar_y | plus: 0.9
+    if settings.length_unit == 'in'
+      assign bar = 10.16
+      assign bar_mid = 5.08
+    else
+      assign bar = 10.0
+      assign bar_mid = 5.0
+    endif
+    assign bar_end = bar | plus: m
+    assign bar_mid_x = bar_mid | plus: m
+    assign axis_top = pot_y | minus: 0.7
+    assign axis_bottom = base_y | plus: 0.7
+    assign caption_id = id | default: 'PotDrawing'
+  -%}
+  <figure class="pot-figure" data-pot-drawing>
+    <svg
+      class="pot-drawing"
+      viewBox="0 0 {{ width | round: 2 }} {{ height | round: 2 }}"
+      width="{{ width | times: 12 | round }}"
+      height="{{ height | times: 12 | round }}"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <line class="pot-drawing__ground" x1="0" y1="{{ base_y }}" x2="{{ width | round: 2 }}" y2="{{ base_y }}"></line>
+      <g transform="translate({{ pot_x | round: 3 }} {{ pot_y | round: 3 }}) scale({{ k | round: 4 }})">
+        {%- if profile.section != blank -%}
+          <path class="pot-drawing__section" d="{{ profile.section }}"></path>
+        {%- endif -%}
+        <path class="pot-drawing__outline" d="{{ profile.outline }}"></path>
+      </g>
+      <line class="pot-drawing__axis" x1="{{ pot_x | round: 3 }}" y1="{{ axis_top | round: 3 }}" x2="{{ pot_x | round: 3 }}" y2="{{ axis_bottom | round: 3 }}"></line>
+      <g class="pot-drawing__reference" transform="translate({{ mug_x | round: 3 }} {{ mug_y | round: 3 }})">
+        <path d="M-4 0L4 0L4.2 8.9Q4.2 9.5 3.6 9.5L-3.6 9.5Q-4.2 9.5 -4.2 8.9Z"></path>
+        <path d="M4.1 1.8C7.4 1.8 7.4 7 4.15 7.2"></path>
+      </g>
+      <g class="pot-drawing__scale">
+        <line x1="{{ m }}" y1="{{ bar_y }}" x2="{{ bar_end }}" y2="{{ bar_y }}"></line>
+        <line x1="{{ m }}" y1="{{ bar_y | minus: 0.35 }}" x2="{{ m }}" y2="{{ bar_y | plus: 0.35 }}"></line>
+        <line x1="{{ bar_mid_x }}" y1="{{ bar_y | minus: 0.22 }}" x2="{{ bar_mid_x }}" y2="{{ bar_y | plus: 0.22 }}"></line>
+        <line x1="{{ bar_end }}" y1="{{ bar_y | minus: 0.35 }}" x2="{{ bar_end }}" y2="{{ bar_y | plus: 0.35 }}"></line>
+      </g>
+    </svg>
+    <figcaption id="{{ caption_id }}" class="pot-figure__caption text-sm muted">
+      {%- liquid
+        if settings.length_unit == 'in'
+          assign bar_label = 'products.drawing.bar_in' | t
+        else
+          assign bar_label = 'products.drawing.bar_cm' | t
+        endif
+        capture mug_height
+          render 'unit-value', value: mug_h
+        endcapture
+      -%}
+      {{ 'products.drawing.caption' | t: mug: mug_height, bar: bar_label }}
+    </figcaption>
+  </figure>
+{%- endif -%}

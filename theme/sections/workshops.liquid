@@ -1,0 +1,153 @@
+{{ 'section-workshops.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign product = section.settings.product
+  assign fields = product.metafields.bisque
+  assign seat_price = product.price | money
+-%}
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width workshops">
+    <div class="workshops__copy">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="workshops__title">{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="workshops__text">{{ section.settings.text }}</div>
+      {%- endif -%}
+      {%- if product -%}
+        <dl class="workshops__facts">
+          {%- if fields.class_length != blank -%}
+            <div>
+              <dt>{{ 'sections.workshops.length' | t }}</dt>
+              <dd>{{ fields.class_length.value }}</dd>
+            </div>
+          {%- endif -%}
+          {%- if fields.class_seats != blank -%}
+            <div>
+              <dt>{{ 'sections.workshops.group' | t }}</dt>
+              <dd>{{ 'sections.workshops.group_size' | t: count: fields.class_seats.value }}</dd>
+            </div>
+          {%- endif -%}
+          {%- if fields.class_level != blank -%}
+            <div>
+              <dt>{{ 'sections.workshops.level' | t }}</dt>
+              <dd>{{ fields.class_level.value }}</dd>
+            </div>
+          {%- endif -%}
+          {%- if fields.maker != blank -%}
+            <div>
+              <dt>{{ 'sections.workshops.teacher' | t }}</dt>
+              <dd>{{ fields.maker.value }}</dd>
+            </div>
+          {%- endif -%}
+          <div>
+            <dt>{{ 'sections.workshops.price' | t }}</dt>
+            <dd>{{ 'sections.workshops.per_seat' | t: price: seat_price }}</dd>
+          </div>
+        </dl>
+      {%- endif -%}
+    </div>
+
+    {%- if product -%}
+      <div class="workshops__dates">
+        <h3 class="workshops__dates-title">{{ section.settings.dates_heading }}</h3>
+        <ul class="workshops__list" role="list">
+          {%- for variant in product.variants -%}
+            {%- assign when = variant.title | split: ', ' -%}
+            <li class="workshops__date{% unless variant.available %} workshops__date--full{% endunless %}">
+              <span class="workshops__when">
+                <span class="workshops__day">{{ when.first }}</span>
+                {%- if when.size > 1 -%}
+                  <span class="workshops__time">{{ when.last }}</span>
+                {%- endif -%}
+              </span>
+              <span class="workshops__seats">{% render 'stock-line', product: product, variant: variant %}</span>
+              {%- if variant.available -%}
+                <a class="button button--small workshops__book" href="{{ variant.url }}">
+                  {{- 'sections.workshops.book' | t -}}
+                  <span class="visually-hidden">, {{ variant.title }}</span>
+                </a>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+        {%- if section.settings.note != blank -%}
+          <p class="workshops__note">{{ section.settings.note }}</p>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.workshops.name",
+  "tag": "section",
+  "class": "section-workshops",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "t:sections.workshops.settings.product.label",
+      "info": "t:sections.workshops.settings.product.info"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:sections.workshops.settings.heading.label",
+      "default": "Learn to throw on a Sunday morning"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:sections.workshops.settings.text.label",
+      "default": "<p>A small class for complete beginners at the studio wheels.</p>"
+    },
+    {
+      "type": "text",
+      "id": "dates_heading",
+      "label": "t:sections.workshops.settings.dates_heading.label",
+      "default": "Next dates"
+    },
+    {
+      "type": "text",
+      "id": "note",
+      "label": "t:sections.workshops.settings.note.label"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.workshops.settings.color_scheme.label",
+      "default": "scheme-2"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.workshops.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.workshops.settings.padding_top.label",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.workshops.settings.padding_bottom.label",
+      "default": 80
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.workshops.presets.name"
+    }
+  ]
+}
+{% endschema %}

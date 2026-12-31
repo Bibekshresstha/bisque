@@ -1,0 +1,89 @@
+{{ 'section-newsletter.css' | asset_url | stylesheet_tag }}
+<div class="newsletter color-{{ section.settings.color_scheme }}">
+  <div class="page-width newsletter__inner">
+    <div class="newsletter__copy">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="newsletter__heading h3">{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="newsletter__text">{{ section.settings.text }}</div>
+      {%- endif -%}
+    </div>
+    {%- liquid
+      assign form_id = 'Newsletter-' | append: section.id
+      assign button_label = section.settings.button_label
+      if button_label == blank
+        assign button_label = 'newsletter.button' | t
+      endif
+    -%}
+    {%- form 'customer', id: form_id, class: 'newsletter__form' -%}
+      <input type="hidden" name="contact[tags]" value="newsletter">
+      {%- if form.posted_successfully? -%}
+        <p class="newsletter__done" role="status">
+          {% render 'icon', name: 'check' %}
+          {{ 'newsletter.success' | t }}
+        </p>
+      {%- else -%}
+        <div class="newsletter__field">
+          <label class="visually-hidden" for="NewsletterEmail-{{ section.id }}">{{ 'newsletter.label' | t }}</label>
+          <input
+            id="NewsletterEmail-{{ section.id }}"
+            type="email"
+            name="contact[email]"
+            class="input"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck="false"
+            required
+            placeholder="{{ 'newsletter.label' | t }}"
+            {% if form.errors %}aria-invalid="true" aria-describedby="NewsletterError-{{ section.id }}"{% endif %}
+          >
+          <button type="submit" class="button">{{ button_label }}</button>
+        </div>
+        {%- if form.errors -%}
+          <p class="newsletter__error" id="NewsletterError-{{ section.id }}">{{ 'newsletter.error' | t }}</p>
+        {%- endif -%}
+        <p class="newsletter__note">{{ 'newsletter.note' | t }}</p>
+      {%- endif -%}
+    {%- endform -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.newsletter.name",
+  "tag": "section",
+  "class": "section-newsletter",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.newsletter.settings.color_scheme.label",
+      "default": "scheme-4"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:sections.newsletter.settings.heading.label",
+      "default": "Hear when the kiln opens"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:sections.newsletter.settings.text.label",
+      "default": "<p>One letter per kiln firing: what came out, and when it goes on the shelves.</p>"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:sections.newsletter.settings.button_label.label",
+      "default": "Subscribe"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.newsletter.presets.name"
+    }
+  ]
+}
+{% endschema %}

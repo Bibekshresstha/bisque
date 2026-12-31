@@ -1,0 +1,92 @@
+{%- liquid
+  assign blog = section.settings.blog | default: blogs['journal']
+-%}
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width">
+    <header class="section-head">
+      <p class="section-head__meta">{{ section.settings.meta }}</p>
+      <h2 class="section-head__title">{{ section.settings.heading }}</h2>
+      {%- if blog -%}
+        <p class="section-head__aside"><a href="{{ blog.url }}" class="link">{{ 'blogs.general.view_all' | t }}</a></p>
+      {%- endif -%}
+    </header>
+    <ul class="grid journal-grid" role="list" style="--cols: 3; --cols-tablet: 3; --cols-mobile: 1">
+      {%- for article in blog.articles limit: section.settings.limit -%}
+        <li>{% render 'article-card', article: article %}</li>
+      {%- else -%}
+        <li class="muted">{{ 'blogs.general.empty' | t }}</li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.featured_journal.name",
+  "tag": "section",
+  "class": "section-featured-journal",
+  "settings": [
+    {
+      "type": "text",
+      "id": "meta",
+      "label": "t:sections.featured_journal.settings.meta.label",
+      "default": "From the journal"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:sections.featured_journal.settings.heading.label",
+      "default": "From the studio"
+    },
+    {
+      "type": "blog",
+      "id": "blog",
+      "label": "t:sections.featured_journal.settings.blog.label"
+    },
+    {
+      "type": "range",
+      "id": "limit",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "label": "t:sections.featured_journal.settings.limit.label",
+      "default": 3
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.featured_journal.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.featured_journal.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.featured_journal.settings.padding_top.label",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.featured_journal.settings.padding_bottom.label",
+      "default": 80
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.featured_journal.presets.name"
+    }
+  ]
+}
+{% endschema %}

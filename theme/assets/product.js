@@ -1,0 +1,226 @@
+/* Product page: the variant picker (glaze tiles, sizes, class dates), the plates and the
+   turnable 3D model, the quantity stepper, the sticky add bar and the recently-viewed record.
+   Everything here improves a page that already works: without JS the radios (or a plain
+   select for multi-option pieces) still submit the right variant. */
+import { defineElement, prefersReducedMotion } from '@theme/global';
+
+const strings = (window.theme && window.theme.strings) || {};
+
+/** The variant whose option values match the chosen ones, if that combination exists. */
+export function findVariant(variants, chosen) {
+  return variants.find((candidate) => [...chosen].every(([position, value]) => candidate.options[position - 1] === value)) || null;
+}
+
+class VariantPicker extends HTMLElement {
+  connectedCallback() {
+    this.variants = JSON.parse(this.querySelector('[data-variants]')?.textContent || '[]');
+    this.scope = this.closest('.shopify-section') || document;
+    // The hidden id input is disabled in the markup so a no-JS visit only sends the select's id.
+    this.scope.querySelector('[data-variant-id]')?.removeAttribute('disabled');
+    this.addEventListener('change', () => this.onChange());
+  }
+
+  selectedOptions() {
+    const positions = new Map();
+    for (const input of this.querySelectorAll('input[type="radio"]:checked')) {
+      positions.set(Number(input.dataset.optionPosition), input.dataset.optionValue ?? input.value);
+    }
+    return positions;
+  }
+
+  onChange() {
+    const chosen = this.selectedOptions();
+    const variant = findVariant(this.variants, chosen);
+    for (const [position, value] of chosen) {
+      const current = this.querySelector(`[data-option-current="${position}"]`);
+      if (current) current.textContent = value;
+    }
+    this.updateButtons(variant);
+    if (!variant) return;
+    const scope = this.scope;
+    const idInput = scope.querySelector('[data-variant-id]');
+    if (idInput) idInput.value = variant.id;
+    this.updatePrice(variant);
+    const note = scope.querySelector('[data-glaze-note]');
+    if (note && typeof variant.note === 'string') note.textContent = variant.note;
+    const stock = scope.querySelector('[data-stock]');
+    if (stock && typeof variant.stock === 'string') stock.textContent = variant.stock;
+    for (const key of ['height', 'width']) {
+      const cell = scope.querySelector(`[data-spec="${key}"]`);
+      if (cell && variant[key]) cell.textContent = variant[key].replace(/ /g, ' ');
+    }
+    const drawing = scope.querySelector(`[data-drawing-for="${variant.id}"]`);
+    const slot = scope.querySelector('[data-drawing-slot]');
+    if (drawing && slot) slot.replaceChildren(drawing.content.cloneNode(true));
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('variant', variant.id);
+    window.history.replaceState(window.history.state, '', url);
+    scope.dispatchEvent(new CustomEvent('variant:change', { bubbles: true, detail: { variant } }));
+  }
+
+  updateButtons(variant) {
+    const scope = this.scope;
+    const addButton = scope.querySelector('[data-add-button]');
+    const addLabel = scope.querySelector('[data-add-label]');
+    const stickyButton = scope.querySelector('[data-sticky-button]');
+    for (const button of [addButton, stickyButton]) {
+      if (!button) continue;
+      if (variant && variant.available) button.removeAttribute('aria-disabled');
+      else button.setAttribute('aria-disabled', 'true');
+    }
+    if (!addLabel) return;
+    if (!variant) addLabel.textContent = strings.unavailable || '';
+    else if (variant.available) addLabel.textContent = addButton?.dataset.labelAvailable || strings.addToCart;
+    else addLabel.textContent = addButton?.dataset.labelSold || strings.soldOut;
+  }
+
+  updatePrice(variant) {
+    for (const price of this.scope.querySelectorAll('[data-product-price] [data-price], [data-sticky-price] [data-price]')) {
+      const now = document.createElement('span');
+      now.textContent = variant.price;
+      price.replaceChildren(now);
+      if (variant.compare) {
+        const was = document.createElement('s');
+        was.textContent = variant.compare;
+        price.append(' ', was);
+      }
+    }
+  }
+}
+defineElement('variant-picker', VariantPicker);
+
+/* ---------- Plates and the 3D model ---------- */
+
+function currentGlaze(scope) {
+  const picker = scope.querySelector('variant-picker');
+  if (!picker?.variants) return null;
+  return findVariant(picker.variants, picker.selectedOptions())?.glaze || null;
+}
+
+/** Shows the glaze on the model when the GLB has a material variant of that name. */
+function applyGlaze(viewer, glaze) {
+  if (!viewer || !glaze) return;
+  const names = viewer.availableVariants || [];
+  if (names.includes(glaze)) viewer.variantName = glaze;
+}
+
+function openModel(button) {
+  const plate = button.closest('.product__plate');
+  const template = plate?.querySelector('[data-model-template]');
+  if (!plate || !template || plate.classList.contains('is-live')) return;
+  const scope = plate.closest('.shopify-section') || document;
+  plate.append(template.content.cloneNode(true));
+  const viewer = plate.querySelector('model-viewer');
+  if (!viewer) return;
+  viewer.setAttribute('reveal', 'auto');
+  viewer.setAttribute('loading', 'eager');
+  if (prefersReducedMotion()) viewer.removeAttribute('auto-rotate');
+  viewer.addEventListener('load', () => applyGlaze(viewer, currentGlaze(scope)), { once: true });
+  plate.classList.add('is-live');
+  button.hidden = true;
+  window.Shopify.loadFeatures([
+    {
+      name: 'model-viewer-ui',
+      version: '1.0',
+      onLoad(error) {
+        if (error) return;
+        plate.modelViewerUI = new window.Shopify.ModelViewerUI(viewer);
+        viewer.focus({ preventScroll: true });
+      },
+    },
+  ]);
+}
+
+function setupMedia() {
+  const canLoad = typeof window.Shopify?.loadFeatures === 'function';
+  for (const button of document.querySelectorAll('[data-model-open]')) {
+    if (canLoad) button.hidden = false;
+  }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-model-open]');
+    if (button) openModel(button);
+  });
+
+  // A new glaze brings its photo to the lead plate and repaints the model if it is open.
+  document.addEventListener('variant:change', (event) => {
+    const { variant } = event.detail;
+    const scope = event.target;
+    const list = scope.querySelector('[data-gallery-list]');
+    const item = variant.media && list?.querySelector(`[data-media-id="${variant.media}"]`);
+    if (item && list.firstElementChild !== item) {
+      const image = item.querySelector('img');
+      if (image) image.loading = 'eager';
+      list.prepend(item);
+    }
+    if (list && list.scrollLeft > 0) list.scrollTo({ left: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    for (const viewer of scope.querySelectorAll('model-viewer')) applyGlaze(viewer, variant.glaze);
+  });
+
+  // Augmented reality: Shopify shows the button only on devices that can place the model.
+  const models = document.querySelector('[data-product-models]');
+  if (models && canLoad) {
+    const setup = () => {
+      try {
+        window.ShopifyXR.addModels(JSON.parse(models.textContent));
+        window.ShopifyXR.setupXRElements();
+      } catch {
+        /* AR stays hidden; the 3D plate still works */
+      }
+    };
+    window.Shopify.loadFeatures([
+      {
+        name: 'shopify-xr',
+        version: '1.0',
+        onLoad(error) {
+          if (error) return;
+          if (window.ShopifyXR) setup();
+          else document.addEventListener('shopify_xr_initialized', setup, { once: true });
+        },
+      },
+    ]);
+  }
+}
+setupMedia();
+
+/* ---------- Quantity stepper ---------- */
+document.addEventListener('click', (event) => {
+  const step = event.target.closest('[data-qty-step]');
+  if (!step) return;
+  const input = step.parentElement.querySelector('input');
+  input.value = String(Math.min(99, Math.max(1, Number(input.value || 1) + Number(step.dataset.qtyStep))));
+});
+
+class StickyAdd extends HTMLElement {
+  connectedCallback() {
+    const source = document.querySelector('[data-sticky-source]');
+    if (!source || !('IntersectionObserver' in window)) return;
+    this.hidden = false;
+    this.inert = true;
+    this.observer = new IntersectionObserver(([entry]) => {
+      // Shown once the main buy buttons scroll above the screen, so the action stays in reach.
+      const away = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+      this.classList.toggle('is-visible', away);
+      this.inert = !away;
+    });
+    this.observer.observe(source);
+  }
+
+  disconnectedCallback() {
+    this.observer?.disconnect();
+  }
+}
+defineElement('sticky-add', StickyAdd);
+
+// Remember this product for the recently viewed section (newest first, 8 kept).
+try {
+  const entry = JSON.parse(document.querySelector('[data-recently-viewed-entry]')?.textContent || 'null');
+  if (entry) {
+    const key = 'bisque:recently-viewed';
+    const list = JSON.parse(localStorage.getItem(key) || '[]').filter((item) => item.handle !== entry.handle);
+    list.unshift({ ...entry, at: Date.now() });
+    localStorage.setItem(key, JSON.stringify(list.slice(0, 8)));
+  }
+} catch {
+  /* storage can be unavailable (private mode); recently viewed simply stays empty */
+}

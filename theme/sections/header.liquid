@@ -1,0 +1,211 @@
+{%- liquid
+  assign menu = section.settings.menu
+  assign logo_width = section.settings.logo_width
+  assign brand_name = settings.logo_text | default: shop.name
+-%}
+<div class="header-wrapper color-{{ section.settings.color_scheme }}{% if section.settings.sticky %} header-wrapper--sticky{% endif %}">
+  <header class="header page-width">
+    <button
+      type="button"
+      class="icon-button header__menu-toggle"
+      data-open-dialog="MenuDrawer"
+      aria-haspopup="dialog"
+    >
+      {% render 'icon', name: 'menu' %}
+      <span class="visually-hidden">{{ 'general.header.menu' | t }}</span>
+    </button>
+
+    <a href="{{ routes.root_url }}" class="header__brand">
+      {%- if section.settings.logo != blank -%}
+        {{
+          section.settings.logo
+          | image_url: width: 600
+          | image_tag: width: logo_width, height: '', widths: '200, 300, 400, 600', alt: brand_name, loading: 'eager'
+        }}
+      {%- else -%}
+        {{ brand_name }}
+      {%- endif -%}
+    </a>
+
+    {%- if menu != blank -%}
+      <nav class="header__nav" aria-label="{{ 'general.header.primary_nav' | t }}">
+        <ul class="nav" role="list">
+          {%- for link in menu.links -%}
+            <li>
+              {%- if link.links.size > 0 -%}
+                <details class="nav__dropdown" data-hover-menu>
+                  <summary class="nav__link"{% if link.child_active %} aria-current="true"{% endif %}>
+                    {{ link.title }}
+                    {% render 'icon', name: 'chevron', class: 'nav__chevron' %}
+                  </summary>
+                  <ul class="nav__panel" role="list">
+                    {%- for child in link.links -%}
+                      <li>
+                        <a href="{{ child.url }}"{% if child.current %} aria-current="page"{% endif %}>{{ child.title }}</a>
+                      </li>
+                    {%- endfor -%}
+                  </ul>
+                </details>
+              {%- else -%}
+                <a href="{{ link.url }}" class="nav__link"{% if link.current %} aria-current="page"{% endif %}>{{ link.title }}</a>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      </nav>
+    {%- endif -%}
+
+    <div class="header__tools">
+      {%- if section.settings.show_search -%}
+        <a
+          href="{{ routes.search_url }}"
+          class="icon-button"
+          data-open-dialog="SearchSheet"
+          data-module-intent="{{ 'predictive-search.js' | asset_url }}"
+          aria-haspopup="dialog"
+        >
+          {% render 'icon', name: 'search' %}
+          <span class="visually-hidden">{{ 'general.search.open' | t }}</span>
+        </a>
+      {%- endif -%}
+      <a
+        href="{{ routes.cart_url }}"
+        class="icon-button"
+        id="CartLink"
+        {% if settings.cart_type == 'drawer' %}
+          data-open-dialog="CartDrawer" aria-haspopup="dialog"
+        {% endif %}
+      >
+        {% render 'icon', name: 'bag' %}
+        <span class="visually-hidden">{{ 'general.cart.title' | t }}</span>
+        <span data-cart-section="cart-icon-bubble">{% render 'cart-count' %}</span>
+      </a>
+    </div>
+  </header>
+</div>
+
+<dialog class="drawer" id="MenuDrawer" aria-labelledby="MenuDrawerTitle">
+  <div class="drawer__head">
+    <h2 class="drawer__title" id="MenuDrawerTitle">{{ 'general.header.menu' | t }}</h2>
+    <button type="button" class="icon-button" data-close-dialog>
+      {% render 'icon', name: 'close' %}
+      <span class="visually-hidden">{{ 'general.close' | t }}</span>
+    </button>
+  </div>
+  <nav class="drawer__body" aria-label="{{ 'general.header.primary_nav' | t }}">
+    {%- if menu != blank -%}
+      <ul class="menu-drawer__list" role="list">
+        {%- for link in menu.links -%}
+          <li>
+            {%- if link.links.size > 0 -%}
+              <details{% if link.child_active %} open{% endif %}>
+                <summary class="menu-drawer__link">
+                  {{ link.title }}
+                  {% render 'icon', name: 'chevron', class: 'nav__chevron' %}
+                </summary>
+                <ul class="menu-drawer__sub" role="list">
+                  {%- for child in link.links -%}
+                    <li>
+                      <a href="{{ child.url }}"{% if child.current %} aria-current="page"{% endif %}>{{ child.title }}</a>
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </details>
+            {%- else -%}
+              <a href="{{ link.url }}" class="menu-drawer__link"{% if link.current %} aria-current="page"{% endif %}>{{ link.title }}</a>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </nav>
+</dialog>
+
+{%- if section.settings.show_search -%}
+  <dialog class="search-sheet" id="SearchSheet" aria-label="{{ 'general.search.title' | t }}">
+    <predictive-search
+      class="search-sheet__inner page-width"
+      data-module="{{ 'predictive-search.js' | asset_url }}"
+      data-enabled="{{ settings.predictive_search_enabled }}"
+    >
+      <form action="{{ routes.search_url }}" method="get" role="search" class="search-sheet__form">
+        <label class="visually-hidden" for="SearchSheetInput">{{ 'general.search.title' | t }}</label>
+        {% render 'icon', name: 'search', class: 'search-sheet__icon' %}
+        <input
+          type="search"
+          id="SearchSheetInput"
+          name="q"
+          class="search-sheet__input"
+          placeholder="{{ 'general.search.placeholder' | t }}"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="PredictiveResults"
+          aria-autocomplete="list"
+        >
+        <input type="hidden" name="type" value="product,article,page">
+        <button type="button" class="icon-button" data-close-dialog>
+          {% render 'icon', name: 'close' %}
+          <span class="visually-hidden">{{ 'general.close' | t }}</span>
+        </button>
+      </form>
+      <div id="PredictiveResults" class="search-sheet__results" data-results></div>
+      <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+    </predictive-search>
+  </dialog>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.header.name",
+  "class": "section-header",
+  "enabled_on": {
+    "groups": [
+      "header"
+    ]
+  },
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.header.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "t:sections.header.settings.logo.label"
+    },
+    {
+      "type": "range",
+      "id": "logo_width",
+      "min": 60,
+      "max": 260,
+      "step": 10,
+      "unit": "px",
+      "label": "t:sections.header.settings.logo_width.label",
+      "default": 140
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "t:sections.header.settings.menu.label",
+      "default": "main-menu"
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky",
+      "label": "t:sections.header.settings.sticky.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_search",
+      "label": "t:sections.header.settings.show_search.label",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

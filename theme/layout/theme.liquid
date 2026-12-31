@@ -1,0 +1,155 @@
+<!doctype html>
+<html class="no-js" lang="{{ request.locale.iso_code }}">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="{{ settings.color_schemes.first.settings.background }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    {%- if settings.favicon != blank -%}
+      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 64, height: 64 }}">
+    {%- else -%}
+      <link rel="icon" type="image/svg+xml" href="{{ 'favicon.svg' | asset_url }}">
+    {%- endif -%}
+
+    {%- liquid
+      assign brand_name = settings.logo_text | default: shop.name
+      assign title_text = page_title
+      if page_title == shop.name
+        assign title_text = brand_name
+      endif
+      if current_page != 1
+        assign page_suffix = 'general.meta.page' | t: page: current_page
+      endif
+    -%}
+    <title>
+      {{- title_text | escape -}}
+      {%- if current_tags %} &ndash; {{ current_tags | join: ', ' }}{% endif -%}
+      {%- if page_suffix %} &ndash; {{ page_suffix }}{% endif -%}
+      {%- unless title_text contains brand_name %} &ndash; {{ brand_name | escape }}{% endunless -%}
+    </title>
+    {%- if page_description %}
+      <meta name="description" content="{{ page_description | escape | truncate: 160 }}">
+    {%- endif %}
+    {% render 'meta-tags' %}
+
+    {%- liquid
+      assign heading_font = settings.type_heading_font
+      assign heading_italic = heading_font | font_modify: 'style', 'italic'
+      assign body_font = settings.type_body_font
+      assign body_medium = body_font | font_modify: 'weight', '500'
+      assign heading_medium = heading_font | font_modify: 'weight', '500'
+      assign body_bold = body_font | font_modify: 'weight', '700'
+    -%}
+    {%- unless heading_font.system? -%}
+      {{ heading_font | font_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: true }}
+    {%- endunless -%}
+    {%- unless body_font.system? -%}
+      {{ body_font | font_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: true }}
+    {%- endunless -%}
+
+    {% style %}
+      {{ heading_font | font_face: font_display: 'swap' }}
+      {{ heading_italic | font_face: font_display: 'swap' }}
+      {{ body_font | font_face: font_display: 'swap' }}
+      {{ body_medium | font_face: font_display: 'swap' }}
+      {{ heading_medium | font_face: font_display: 'swap' }}
+      {{ body_bold | font_face: font_display: 'swap' }}
+      {% render 'font-fallbacks', heading_font: heading_font, body_font: body_font %}
+
+      :root {
+        --font-heading: {{ heading_font.family }}, 'Bisque heading fallback', {{ heading_font.fallback_families }};
+        --font-heading-weight: {{ heading_font.weight }};
+        --font-body: {{ body_font.family }}, 'Bisque body fallback', {{ body_font.fallback_families }};
+        --font-body-weight: {{ body_font.weight }};
+        --heading-scale: {{ settings.heading_scale | divided_by: 100.0 }};
+        --body-scale: {{ settings.body_scale | divided_by: 100.0 }};
+        --page-width: {{ settings.page_width }}px;
+        --section-gap: {{ settings.section_spacing }}px;
+        --media-backdrop: {{ settings.media_backdrop }};
+        {%- case settings.button_shape -%}
+          {%- when 'square' -%}--radius-button: 0;
+          {%- when 'pill' -%}--radius-button: 999px;
+          {%- else -%}--radius-button: 3px;
+        {%- endcase %}
+      }
+
+      {% for scheme in settings.color_schemes -%}
+        {%- assign s = scheme.settings -%}
+        .color-{{ scheme.id }}{% if forloop.first %}, :root{% endif %} {
+          --color-bg: {{ s.background }};
+          --color-surface: {{ s.surface }};
+          --color-text: {{ s.text }};
+          --color-text-rgb: {{ s.text.red }} {{ s.text.green }} {{ s.text.blue }};
+          --color-muted: {{ s.muted }};
+          --color-accent: {{ s.accent }};
+          --color-accent-rgb: {{ s.accent.red }} {{ s.accent.green }} {{ s.accent.blue }};
+          --color-on-accent: {{ s.on_accent }};
+          --color-rule: {{ s.rule }};
+          --color-highlight: {{ s.highlight }};
+        }
+      {% endfor %}
+    {% endstyle %}
+
+    {{ 'base.css' | asset_url | stylesheet_tag }}
+
+    <script type="importmap">
+      {
+        "imports": {
+          "@theme/global": "{{ 'global.js' | asset_url }}",
+          "@theme/price-scale": "{{ 'price-scale.js' | asset_url }}",
+          "@theme/forms": "{{ 'bisque-forms.js' | asset_url }}",
+          "@theme/scenes": "{{ 'bisque-scenes.js' | asset_url }}",
+          "three": "{{ 'vendor-three.js' | asset_url }}"
+        }
+      }
+    </script>
+    <script>
+      document.documentElement.className = document.documentElement.className.replace('no-js', 'js');
+      {%- if settings.motion_enabled %}
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+      {%- endif %}
+      window.theme = {
+        routes: {
+          root: {{ routes.root_url | json }},
+          cart: {{ routes.cart_url | json }},
+          cartAdd: {{ routes.cart_add_url | json }},
+          cartChange: {{ routes.cart_change_url | json }},
+          cartUpdate: {{ routes.cart_update_url | json }},
+          search: {{ routes.search_url | json }},
+          predictiveSearch: {{ routes.predictive_search_url | json }},
+          recommendations: {{ routes.product_recommendations_url | json }}
+        },
+        cartType: {{ settings.cart_type | json }},
+        strings: {
+          added: {{ 'products.product.added' | t | json }},
+          addToCart: {{ 'products.product.add_to_cart' | t | json }},
+          soldOut: {{ 'products.product.sold_out' | t | json }},
+          unavailable: {{ 'products.product.unavailable' | t | json }},
+          cartError: {{ 'cart.general.error' | t | json }}
+        }
+      };
+    </script>
+    <script src="{{ 'global.js' | asset_url }}" type="module"></script>
+
+    {{ content_for_header }}
+  </head>
+
+  <body class="template-{{ template.name | handle }}">
+    <a class="skip-link button" href="#main">{{ 'accessibility.skip_to_content' | t }}</a>
+
+    {% sections 'header-group' %}
+
+    <main id="main" class="main" tabindex="-1">
+      {{ content_for_layout }}
+    </main>
+
+    {% sections 'footer-group' %}
+
+    {%- if settings.cart_type == 'drawer' -%}
+      {% section 'cart-drawer' %}
+    {%- endif -%}
+
+    <div class="toast" role="status" aria-live="polite" data-toast></div>
+  </body>
+</html>

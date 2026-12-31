@@ -1,0 +1,58 @@
+/* Image with text: one plate and a short column of copy, with optional studio facts
+   (a number and what it counts) set like a kiln log. */
+.iwt {
+  display: grid;
+  gap: var(--space-4) var(--gutter);
+  align-items: center;
+}
+.iwt__media {
+  aspect-ratio: var(--ratio, 4 / 5);
+  margin: 0;
+  border-radius: var(--radius-media);
+}
+.iwt__copy {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  max-width: 34rem;
+}
+.iwt__heading {
+  font-size: var(--h2);
+}
+.iwt__text {
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+.iwt__fact {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, auto) 1fr;
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-rule);
+}
+.iwt__fact + .iwt__fact {
+  margin-top: calc(var(--space-3) * -1);
+}
+.iwt__fact-value {
+  font-family: var(--font-heading);
+  font-size: var(--h3);
+  line-height: 1;
+  color: var(--color-accent);
+}
+.iwt__fact-label {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.iwt__button {
+  margin-top: var(--space-2);
+}
+@media (min-width: 750px) {
+  .iwt {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+  .iwt--right .iwt__media {
+    order: 2;
+  }
+}

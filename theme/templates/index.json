@@ -1,0 +1,383 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero",
+      "settings": {
+        "image": "shopify://shop_images/hero.jpg",
+        "caption": "Tall shoulder vase in celadon, moon jar No. 7 in ash, everyday mug in speckled white and tea bowl in tenmoku.",
+        "heading": "Made on the wheel, fired in our own kiln",
+        "text": "<p>Stoneware and porcelain for the table and the shelf, from a two-person studio. About forty pots a week, in six glazes we mix ourselves.</p>",
+        "button_label": "Shop the shelves",
+        "button_link": "shopify://collections/all",
+        "button2_label": "Book a wheel class",
+        "button2_link": "shopify://products/intro-to-the-wheel",
+        "color_scheme": "scheme-1",
+        "padding_top": 32,
+        "padding_bottom": 72
+      }
+    },
+    "wheel": {
+      "type": "wheel-throw",
+      "settings": {
+        "heading": "How a pot comes off the wheel",
+        "intro": "<p>One wheel vase, from a ball of clay to its finished shape. Scroll, and the clay follows.</p>",
+        "product": "wheel-vase",
+        "link_label": "Shop the wheel vase",
+        "color_scheme": "scheme-1",
+        "padding_top": 80,
+        "padding_bottom": 80
+      },
+      "blocks": {
+        "step-1": {
+          "type": "step",
+          "settings": {
+            "stage": "wedge",
+            "image": "shopify://shop_images/wheel-wedge.jpg",
+            "heading": "Wedge",
+            "text": "<p>We knead a kilo and a half of clay on the canvas bench to push out the air, then slap it onto the wheel head. It starts off-centre and wobbles with every turn.</p>"
+          }
+        },
+        "step-2": {
+          "type": "step",
+          "settings": {
+            "stage": "centre",
+            "image": "shopify://shop_images/wheel-centre.jpg",
+            "heading": "Centre",
+            "text": "<p>Wet hands lean into the spinning clay until it runs true. Everything after depends on this: clay left off-centre becomes a wall that is thick on one side.</p>"
+          }
+        },
+        "step-3": {
+          "type": "step",
+          "settings": {
+            "stage": "open",
+            "image": "shopify://shop_images/wheel-open.jpg",
+            "heading": "Open",
+            "text": "<p>A thumb presses down the middle and stops a centimetre and a half above the wheel head. That last centimetre and a half becomes the floor.</p>"
+          }
+        },
+        "step-4": {
+          "type": "step",
+          "settings": {
+            "stage": "pull",
+            "image": "shopify://shop_images/wheel-pull.jpg",
+            "heading": "Pull the walls",
+            "text": "<p>Three or four pulls lift the clay from the floor into a cylinder and thin the wall to about six millimetres. The rings on our pots are the finger marks they leave.</p>"
+          }
+        },
+        "step-5": {
+          "type": "step",
+          "settings": {
+            "stage": "shape",
+            "image": "shopify://shop_images/wheel-shape.jpg",
+            "heading": "Shape",
+            "text": "<p>Pushed out from inside for the belly, collared in for the neck. Then a wire cuts it free and it firms up overnight, ready to be trimmed.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "step-1",
+        "step-2",
+        "step-3",
+        "step-4",
+        "step-5"
+      ]
+    },
+    "shelves": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "Out of the last firing",
+        "meta": "",
+        "text": "<p>Tableware in small runs. When a glaze sells out, the next firing is two to three weeks away.</p>",
+        "collection": "tableware",
+        "products_to_show": 8,
+        "columns": 4,
+        "quick_add": true,
+        "show_view_all": true,
+        "color_scheme": "scheme-1",
+        "padding_top": 48,
+        "padding_bottom": 80
+      }
+    },
+    "glazes": {
+      "type": "glaze-library",
+      "settings": {
+        "heading": "Six glazes, all mixed in the studio",
+        "intro": "<p>Each one is tested on a tile before it goes near a pot, and fired to cone 6. Pick one to see it on a pot.</p>",
+        "legend": "Glaze",
+        "product": "tall-shoulder-vase",
+        "show_link": true,
+        "color_scheme": "scheme-3",
+        "padding_top": 80,
+        "padding_bottom": 80
+      }
+    },
+    "kiln": {
+      "type": "kiln-sequence",
+      "settings": {
+        "heading": "Twice through the kiln",
+        "intro": "<p>The wheel vase before, between and after its two firings.</p>",
+        "legend": "Firing stage",
+        "product": "wheel-vase",
+        "glaze": "Celadon",
+        "color_scheme": "scheme-4",
+        "padding_top": 88,
+        "padding_bottom": 88
+      },
+      "blocks": {
+        "firing-1": {
+          "type": "firing",
+          "settings": {
+            "stage": "raw",
+            "image": "shopify://shop_images/kiln-raw.jpg",
+            "heading": "Raw",
+            "fact": "Dried for about a week",
+            "text": "<p>Bone dry and fragile. At this stage the clay can still be soaked down and thrown again.</p>"
+          }
+        },
+        "firing-2": {
+          "type": "firing",
+          "settings": {
+            "stage": "bisque",
+            "image": "shopify://shop_images/kiln-bisque.jpg",
+            "heading": "Bisque",
+            "fact": "Cone 04, about 1,060 °C",
+            "text": "<p>The first firing drives out the water and turns clay into ceramic. Bisque is hard but porous, so it soaks up glaze when it is dipped.</p>"
+          }
+        },
+        "firing-3": {
+          "type": "firing",
+          "settings": {
+            "stage": "glazed",
+            "image": "shopify://shop_images/kiln-glazed.jpg",
+            "heading": "Glazed",
+            "fact": "Cone 6, about 1,220 °C",
+            "text": "<p>The second firing melts the glaze into glass and tightens the clay, so the pot holds water and is safe for food. The kiln takes a day to cool before we open it.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "firing-1",
+        "firing-2",
+        "firing-3"
+      ]
+    },
+    "story": {
+      "type": "image-with-text",
+      "settings": {
+        "image": "shopify://shop_images/shelf.jpg",
+        "image_position": "right",
+        "ratio": "3 / 2",
+        "color_scheme": "scheme-1",
+        "padding_top": 88,
+        "padding_bottom": 88
+      },
+      "blocks": {
+        "story-1": {
+          "type": "heading",
+          "settings": {
+            "heading": "Two potters and one kiln"
+          }
+        },
+        "story-2": {
+          "type": "text",
+          "settings": {
+            "text": "<p>Mara Holm throws the tableware and the studio line. Teo Varga makes the one-of-a-kind pieces and teaches the Sunday classes. We work in a former print shop and fire every second week.</p>"
+          }
+        },
+        "story-3": {
+          "type": "fact",
+          "settings": {
+            "value": "40",
+            "label": "pots a week"
+          }
+        },
+        "story-4": {
+          "type": "fact",
+          "settings": {
+            "value": "6",
+            "label": "glazes, mixed here"
+          }
+        },
+        "story-5": {
+          "type": "fact",
+          "settings": {
+            "value": "2",
+            "label": "firings for every pot"
+          }
+        },
+        "story-6": {
+          "type": "button",
+          "settings": {
+            "label": "About the studio",
+            "link": "shopify://pages/about",
+            "style": "secondary"
+          }
+        }
+      },
+      "block_order": [
+        "story-1",
+        "story-2",
+        "story-3",
+        "story-4",
+        "story-5",
+        "story-6"
+      ]
+    },
+    "classes": {
+      "type": "workshops",
+      "settings": {
+        "product": "intro-to-the-wheel",
+        "heading": "Learn to throw on a Sunday morning",
+        "text": "<p>Three hours at the studio wheels for complete beginners. You will wedge, centre, open and pull, and leave with two or three pots. We trim, glaze and fire your best one and post it to you about three weeks later.</p>",
+        "dates_heading": "Next dates",
+        "note": "Clay, aprons, tools and tea are included. Booking for someone else? Add their name in the order note.",
+        "color_scheme": "scheme-2",
+        "padding_top": 80,
+        "padding_bottom": 80
+      }
+    },
+    "care": {
+      "type": "care-guide",
+      "settings": {
+        "heading": "Looking after handmade pots",
+        "intro": "<p>Stoneware is tough. A few habits keep it that way.</p>",
+        "link_label": "Read the full care guide",
+        "link": "shopify://pages/care",
+        "color_scheme": "scheme-1",
+        "padding_top": 80,
+        "padding_bottom": 64
+      },
+      "blocks": {
+        "care-1": {
+          "type": "care",
+          "settings": {
+            "title": "Dishwasher and microwave",
+            "text": "<p>Glazed tableware goes in both on a normal cycle. Washing by hand keeps glossy glazes bright for longer.</p>"
+          }
+        },
+        "care-2": {
+          "type": "care",
+          "settings": {
+            "title": "Oven",
+            "text": "<p>Bowls and plates can warm in a low oven, up to 180 °C. Put them in cold and let them heat with the oven.</p>"
+          }
+        },
+        "care-3": {
+          "type": "care",
+          "settings": {
+            "title": "Sudden changes",
+            "text": "<p>Stoneware cracks from shock, not heat. Don't move a cold bowl straight into a hot oven, or pour boiling water into a mug fresh from the fridge.</p>"
+          }
+        },
+        "care-4": {
+          "type": "care",
+          "settings": {
+            "title": "The foot ring",
+            "text": "<p>Every foot is bare clay, sanded smooth so it can stand in the kiln. Dry it after washing and it won't mark your table.</p>"
+          }
+        },
+        "care-5": {
+          "type": "care",
+          "settings": {
+            "title": "Vases",
+            "text": "<p>Glazed inside, so they hold water. Empty and dry them between bunches to keep the inside clean.</p>"
+          }
+        },
+        "care-6": {
+          "type": "care",
+          "settings": {
+            "title": "Planters",
+            "text": "<p>Unglazed planters breathe, which roots like, and they dry faster than plastic. Stand them on a saucer indoors.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "care-1",
+        "care-2",
+        "care-3",
+        "care-4",
+        "care-5",
+        "care-6"
+      ]
+    },
+    "journal": {
+      "type": "featured-journal",
+      "settings": {
+        "meta": "",
+        "heading": "From the studio journal",
+        "blog": "journal",
+        "limit": 3,
+        "color_scheme": "scheme-1",
+        "padding_top": 64,
+        "padding_bottom": 80
+      }
+    },
+    "faq": {
+      "type": "faq",
+      "settings": {
+        "meta": "",
+        "heading": "Before you order",
+        "schema": true,
+        "color_scheme": "scheme-1",
+        "padding_top": 64,
+        "padding_bottom": 88
+      },
+      "blocks": {
+        "q-1": {
+          "type": "question",
+          "settings": {
+            "question": "Is every piece food safe?",
+            "answer": "<p>Everything glazed on the inside is food safe. Planters and unglazed pieces are not, and their pages say so.</p>"
+          }
+        },
+        "q-2": {
+          "type": "question",
+          "settings": {
+            "question": "Will my pot look exactly like the photo?",
+            "answer": "<p>Close, not identical. Every pot is thrown by hand and glazes move in the kiln, so rings, speckles and pooling vary a little from piece to piece. Sizes are within half a centimetre.</p>"
+          }
+        },
+        "q-3": {
+          "type": "question",
+          "settings": {
+            "question": "When will my order ship?",
+            "answer": "<p>Pieces in stock leave the studio within three working days. If a glaze is sold out, the next firing is usually two to three weeks away, and the product page says so.</p>"
+          }
+        },
+        "q-4": {
+          "type": "question",
+          "settings": {
+            "question": "What if something arrives broken?",
+            "answer": "<p>Send us a photo within seven days. We will send a replacement from the next firing or refund it, whichever you prefer.</p>"
+          }
+        },
+        "q-5": {
+          "type": "question",
+          "settings": {
+            "question": "Can I give a class as a gift?",
+            "answer": "<p>Yes. Book a date and add their name in the order note, and we will email them the details.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q-1",
+        "q-2",
+        "q-3",
+        "q-4",
+        "q-5"
+      ]
+    }
+  },
+  "order": [
+    "hero",
+    "wheel",
+    "shelves",
+    "glazes",
+    "kiln",
+    "story",
+    "classes",
+    "care",
+    "journal",
+    "faq"
+  ]
+}

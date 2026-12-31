@@ -1,0 +1,34 @@
+{%- comment -%}
+  Local faces sized to match the preset fonts, so text keeps its line breaks while the
+  web fonts load and nothing below it moves when they swap in. The numbers were measured
+  against the demo's own text. Another font from the picker has no match here, and the
+  browser skips the unused names in the font stacks.
+
+  Accepts:
+  - heading_font: font object
+  - body_font: font object
+{%- endcomment -%}
+{%- liquid
+  assign heading_family = heading_font.family | remove: '"'
+  assign body_family = body_font.family | remove: '"'
+-%}
+{%- if heading_family == 'Alegreya' -%}
+  @font-face {
+    font-family: 'Bisque heading fallback';
+    src: local('Times New Roman'), local('Liberation Serif');
+    size-adjust: 99.5%;
+    ascent-override: 102.5%;
+    descent-override: 35.2%;
+    line-gap-override: 0%;
+  }
+{%- endif -%}
+{%- if body_family == 'Alegreya Sans' -%}
+  @font-face {
+    font-family: 'Bisque body fallback';
+    src: local('Arial'), local('Liberation Sans');
+    size-adjust: 85.2%;
+    ascent-override: 105.6%;
+    descent-override: 35.2%;
+    line-gap-override: 0%;
+  }
+{%- endif -%}

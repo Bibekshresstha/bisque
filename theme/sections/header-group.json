@@ -1,0 +1,33 @@
+{
+  "type": "header",
+  "name": "Header group",
+  "sections": {
+    "announcement": {
+      "type": "announcement-bar",
+      "blocks": {
+        "announcement-1": {
+          "type": "announcement",
+          "settings": {
+            "text": "Free US shipping over $120. Every pot is wrapped in paper and double-boxed.",
+            "link": "shopify://pages/shipping"
+          }
+        }
+      },
+      "block_order": ["announcement-1"],
+      "settings": {
+        "color_scheme": "scheme-5"
+      }
+    },
+    "header": {
+      "type": "header",
+      "settings": {
+        "color_scheme": "scheme-1",
+        "menu": "main-menu",
+        "sticky": true,
+        "show_search": true,
+        "logo_width": 140
+      }
+    }
+  },
+  "order": ["announcement", "header"]
+}

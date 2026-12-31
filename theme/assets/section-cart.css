@@ -1,0 +1,184 @@
+/* Cart drawer and cart page: each pot on its small plate, a quantity stepper, and the
+   way to free shipping as a single fired line. */
+.cart-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cart-line {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-rule);
+}
+.cart-line:first-child {
+  padding-top: 0;
+}
+.cart-line__media {
+  --ratio: 0.8;
+  display: block;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-media);
+}
+.cart-line__info {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.cart-line__title {
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  line-height: 1.2;
+  text-decoration: none;
+}
+.cart-line__title:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.cart-line__meta {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.cart-line__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+.cart-line__price {
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+}
+@media (max-width: 419px) {
+  .cart-line {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+  .cart-line__price {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  /* Beside the picture, sharing its cell with the price, which the padding keeps clear. */
+  .cart-line__info {
+    grid-column: 2;
+    grid-row: 1;
+    padding-right: 4.5rem;
+  }
+}
+
+.cart-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.cart-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-weight: 500;
+}
+.cart-total .price {
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+}
+
+/* Free-shipping line. */
+.shipping-progress {
+  display: grid;
+  gap: var(--space-2);
+}
+.shipping-progress__text {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+}
+.shipping-progress__track {
+  height: 3px;
+  background: var(--color-rule);
+  overflow: hidden;
+}
+.shipping-progress__track span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-accent);
+  clip-path: inset(0 calc(100% - var(--progress, 0%)) 0 0);
+  transition: clip-path 400ms var(--ease-out);
+}
+
+/* Gift note. */
+.gift-note summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.gift-note__field {
+  display: grid;
+  gap: var(--space-1);
+}
+.gift-note__field .textarea {
+  min-height: 5.5rem;
+}
+
+/* Drawer. The lines wrapper needs a box of its own: the module loader waits
+   for it to come into view, and an element with display: contents never does. */
+.cart-drawer__inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+/* While a line change is on its way, the lines dim so a second tap reads as waiting. */
+.cart-drawer__inner[aria-busy='true'] .cart-lines,
+.cart-page[aria-busy='true'] .cart-lines {
+  opacity: 0.55;
+  transition: opacity 200ms;
+}
+/* The free-shipping line sits between the head and the lines, inset like the lines. */
+.cart-drawer .shipping-progress {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-rule);
+}
+.cart-drawer .drawer__foot {
+  display: grid;
+  gap: var(--space-3);
+}
+.cart-drawer__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+/* Page. */
+.cart-page {
+  display: grid;
+  gap: var(--space-5) var(--gutter);
+}
+.cart-summary {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-4);
+  border-radius: var(--radius-media);
+  background: var(--color-surface);
+}
+@media (min-width: 990px) {
+  .cart-page {
+    grid-template-columns: minmax(0, 7fr) minmax(19rem, 4fr);
+    align-items: start;
+  }
+  .cart-summary {
+    position: sticky;
+    top: calc(var(--header-height, 4rem) + var(--space-3));
+  }
+}

@@ -1,0 +1,83 @@
+{{ 'section-cart.css' | asset_url | stylesheet_tag }}
+<div class="section color-{{ section.settings.color_scheme }}" style="--pad-top: {{ section.settings.padding_top }}px; --pad-bottom: {{ section.settings.padding_bottom }}px">
+  {%- comment -%} The whole width refreshes after a cart change, so the count line in the head follows the lines. {%- endcomment -%}
+  <div class="page-width" data-cart-section="{{ section.id }}">
+    <header class="section-head">
+      {%- comment -%} Empty when the empty-cart message says it instead. {%- endcomment -%}
+      <p class="section-head__meta" data-cart-part="page-count">
+        {%- if cart.item_count > 0 -%}{{ 'general.cart.count' | t: count: cart.item_count }}{%- endif -%}
+      </p>
+      <h1 class="section-head__title h2">{{ 'cart.general.title' | t }}</h1>
+    </header>
+
+    <cart-items data-module="{{ 'cart-items.js' | asset_url }}" class="cart-page">
+      <div data-cart-part="page-lines">
+        {%- if cart.item_count > 0 -%}
+          {% render 'cart-lines', id_prefix: 'Page' %}
+        {%- else -%}
+          <div class="cart-empty">
+            <p class="h4">{{ 'cart.general.empty' | t }}</p>
+            <p class="muted">{{ 'cart.general.empty_hint' | t }}</p>
+            <a href="{{ routes.all_products_collection_url }}" class="button">{{ 'cart.general.continue' | t }}</a>
+          </div>
+        {%- endif -%}
+      </div>
+
+      {%- if cart.item_count > 0 -%}
+        <aside class="cart-summary" data-cart-part="page-summary" aria-label="{{ 'cart.general.summary' | t }}">
+          {% render 'free-shipping' %}
+          {%- if settings.cart_gift_note -%}
+            <cart-note class="gift-note__field">
+              <label for="PageNote" class="field__label">{{ 'cart.note.label' | t }}</label>
+              <textarea id="PageNote" class="textarea" name="note" maxlength="300" form="CartPageForm" placeholder="{{ 'cart.note.placeholder' | t }}">{{ cart.note }}</textarea>
+              <p class="text-xs muted" data-note-status data-saved="{{ 'cart.note.saved' | t }}" aria-live="polite"></p>
+            </cart-note>
+          {%- endif -%}
+          <div class="cart-total">
+            <span>{{ 'cart.general.subtotal' | t }}</span>
+            <span class="price">{{ cart.total_price | money_with_currency }}</span>
+          </div>
+          <p class="text-xs muted">{{ 'cart.general.taxes' | t }}</p>
+          {%- form 'cart', cart, id: 'CartPageForm' -%}
+            <button type="submit" name="checkout" class="button button--full">{{ 'cart.general.checkout' | t }}</button>
+          {%- endform -%}
+        </aside>
+      {%- endif -%}
+    </cart-items>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_cart.name",
+  "class": "section-main-cart",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.main_cart.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_cart.settings.padding_top.label",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_cart.settings.padding_bottom.label",
+      "default": 96
+    }
+  ]
+}
+{% endschema %}

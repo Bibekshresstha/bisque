@@ -1,0 +1,91 @@
+{%- doc -%}
+  Product card: the pot on its plate, the maker's stamp for small-batch and one-of-a-kind
+  pieces, name, size, glaze test tiles and price, with an optional quick add.
+
+  @param {object} product - the product
+  @param {boolean} [quick_add] - show an add button for the first available variant
+  @param {boolean} [eager] - load the image eagerly (first row on screen)
+  @param {boolean} [priority] - fetch the image at high priority (the first card, usually the LCP)
+  @param {string} [sizes] - image sizes attribute
+  @param {string} [heading_tag] - h2, h3 (default) or h4
+  @param {string} [form_prefix] - makes the quick add form id unique on the page (pass section.id)
+{%- enddoc -%}
+{%- liquid
+  assign studio = product.metafields.bisque
+  assign first = product.selected_or_first_available_variant
+  assign image_sizes = sizes | default: '(min-width: 1100px) 22vw, (min-width: 750px) 30vw, 46vw'
+  assign tag = heading_tag | default: 'h3'
+  assign loading = 'lazy'
+  if eager
+    assign loading = 'eager'
+  endif
+  assign fetch_priority = 'auto'
+  if priority
+    assign fetch_priority = 'high'
+  endif
+  assign is_class = false
+  if product.type == 'Class'
+    assign is_class = true
+  endif
+-%}
+<article class="card">
+  <a href="{{ product.url }}" class="card__media media" tabindex="-1" aria-hidden="true">
+    {%- if product.featured_image -%}
+      {{
+        product.featured_image
+        | image_url: width: 960
+        | image_tag:
+          sizes: image_sizes,
+          widths: '352, 540, 720, 960',
+          loading: loading,
+          fetchpriority: fetch_priority,
+          alt: ''
+      }}
+    {%- else -%}
+      {{ 'product-1' | placeholder_svg_tag: 'placeholder' }}
+    {%- endif -%}
+  </a>
+  {% render 'edition-stamp', product: product, class: 'card__stamp' %}
+  <div class="card__body">
+    <{{ tag }} class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></{{ tag }}>
+    <p class="card__kind">
+      {%- if is_class -%}
+        {%- if studio.class_length.value != blank -%}
+          {{ 'products.card.class_line' | t: length: studio.class_length.value, seats: studio.class_seats.value }}
+        {%- else -%}
+          {{ product.type }}
+        {%- endif -%}
+      {%- elsif studio.height_cm.value -%}
+        {%- capture height_text -%}{% render 'unit-value', value: studio.height_cm.value %}{%- endcapture -%}
+        {%- assign size_options = product.options_with_values | where: 'name', 'Size' | first -%}
+        {%- if size_options -%}
+          {{ 'products.card.kind_sizes' | t: kind: product.type, count: size_options.values.size }}
+        {%- else -%}
+          {{ 'products.card.kind_height' | t: kind: product.type, height: height_text }}
+        {%- endif -%}
+      {%- else -%}
+        {{ product.type }}
+      {%- endif -%}
+    </p>
+    <div class="card__foot">
+      {% render 'price', product: product %}
+      {%- if settings.show_glazes_on_cards -%}
+        {%- capture tiles_label -%}{{ 'products.card.glazes' | t: title: product.title }}{%- endcapture -%}
+        {% render 'glaze-tiles', product: product, label: tiles_label %}
+      {%- endif -%}
+    </div>
+    {%- if quick_add and first.available and product.variants.size == 1 -%}
+      <product-form class="card__quick">
+        {%- assign form_id = 'QuickAdd-' | append: form_prefix | append: '-' | append: product.id -%}
+        {%- form 'product', product, id: form_id -%}
+          <input type="hidden" name="id" value="{{ first.id }}">
+          <input type="hidden" name="quantity" value="1">
+          <button type="submit" class="link">
+            {{- 'products.product.add_to_cart' | t -}}
+            <span class="visually-hidden">, {{ product.title }}</span>
+          </button>
+        {%- endform -%}
+      </product-form>
+    {%- endif -%}
+  </div>
+</article>

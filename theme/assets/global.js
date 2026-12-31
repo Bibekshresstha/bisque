@@ -1,0 +1,269 @@
+/* Bisque global module: cart API helpers, the cart drawer, product forms, dialogs,
+   lazy section modules and the in-view flag that pauses ambient motion off-screen.
+   No libraries; every component is a custom element. */
+
+const routes = (window.theme && window.theme.routes) || { root: '/', cart: '/cart' };
+const strings = (window.theme && window.theme.strings) || {};
+const root = routes.root.endsWith('/') ? routes.root : `${routes.root}/`;
+
+export const prefersReducedMotion = () => !document.documentElement.classList.contains('motion');
+
+export function defineElement(name, constructor) {
+  if (!customElements.get(name)) customElements.define(name, constructor);
+}
+
+/* ---------- Toast ---------- */
+let toastTimer;
+export function toast(message) {
+  const node = document.querySelector('[data-toast]');
+  if (!node) return;
+  node.textContent = message;
+  node.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove('is-visible'), 3200);
+}
+
+/* ---------- Section Rendering API ---------- */
+
+/** Section ids to re-render after a cart change: every [data-cart-section] on the page. */
+export function cartSectionIds() {
+  const ids = [...document.querySelectorAll('[data-cart-section]')].map((node) => node.dataset.cartSection);
+  return [...new Set(ids.filter(Boolean))];
+}
+
+/** Swaps fresh section HTML into the page, part by part ([data-cart-part]), keeping focus. */
+export function applySections(sections) {
+  if (!sections) return;
+  const focusedId = document.activeElement?.id;
+  for (const [id, html] of Object.entries(sections)) {
+    if (!html) continue;
+    const fresh = new DOMParser().parseFromString(html, 'text/html');
+    for (const target of document.querySelectorAll(`[data-cart-section="${CSS.escape(id)}"]`)) {
+      const parts = target.querySelectorAll('[data-cart-part]');
+      if (parts.length === 0) {
+        const source = fresh.querySelector(`[data-cart-section="${CSS.escape(id)}"]`);
+        if (source) target.replaceChildren(...source.childNodes);
+        continue;
+      }
+      for (const part of parts) {
+        // Nested parts travel with their outer part.
+        if (part.parentElement.closest('[data-cart-part]') && target.contains(part.parentElement.closest('[data-cart-part]'))) continue;
+        const next = fresh.querySelector(`[data-cart-part="${CSS.escape(part.dataset.cartPart)}"]`);
+        if (next) part.replaceWith(document.importNode(next, true));
+        else part.remove();
+      }
+    }
+  }
+  if (focusedId && document.activeElement === document.body) document.getElementById(focusedId)?.focus();
+}
+
+async function cartRequest(path, body) {
+  const sections = cartSectionIds();
+  const response = await fetch(`${root}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ ...body, sections: sections.join(','), sections_url: window.location.pathname }),
+  });
+  const json = await response.json();
+  if (!response.ok || json.status) {
+    throw new Error(json.description || json.message || strings.cartError || 'Cart error');
+  }
+  applySections(json.sections);
+  bumpCount();
+  document.dispatchEvent(new CustomEvent('cart:updated', { detail: json }));
+  return json;
+}
+
+export const cart = {
+  add: (items) => cartRequest('cart/add.js', { items }),
+  change: (line, quantity) => cartRequest('cart/change.js', { line, quantity }),
+  update: (body) => cartRequest('cart/update.js', body),
+  /** Re-renders the cart sections without changing anything (used by `cart:refresh`). */
+  async refresh() {
+    const sections = cartSectionIds();
+    if (!sections.length) return;
+    const response = await fetch(`${window.location.pathname}?sections=${sections.join(',')}`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (response.ok) applySections(await response.json());
+  },
+};
+
+function bumpCount() {
+  const count = document.querySelector('.cart-count');
+  if (!count) return;
+  count.classList.remove('is-bumped');
+  void count.offsetWidth;
+  count.classList.add('is-bumped');
+}
+
+// Public hook: apps (and the demo runner) dispatch this after changing the cart themselves.
+document.addEventListener('cart:refresh', () => cart.refresh());
+
+/* ---------- Dialogs: menu drawer, cart drawer, search ---------- */
+
+export function openDialog(dialog, opener) {
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  dialog._opener = opener || document.activeElement;
+  document.documentElement.style.overflow = 'hidden';
+  dialog.dispatchEvent(new CustomEvent('dialog:open', { bubbles: true }));
+}
+
+export function closeDialog(dialog) {
+  if (!dialog || !dialog.open) return;
+  dialog.close();
+}
+
+document.addEventListener('click', (event) => {
+  const opener = event.target.closest('[data-open-dialog]');
+  if (opener) {
+    const dialog = document.getElementById(opener.dataset.openDialog);
+    if (dialog) {
+      event.preventDefault();
+      openDialog(dialog, opener);
+    }
+    return;
+  }
+  const closer = event.target.closest('[data-close-dialog]');
+  if (closer) {
+    closeDialog(closer.closest('dialog'));
+    return;
+  }
+  // A click on the backdrop lands on the dialog element itself.
+  if (event.target instanceof HTMLDialogElement && event.target.open) closeDialog(event.target);
+});
+
+document.addEventListener(
+  'close',
+  (event) => {
+    if (!(event.target instanceof HTMLDialogElement)) return;
+    document.documentElement.style.overflow = '';
+    const opener = event.target._opener;
+    if (opener && opener.isConnected) opener.focus();
+  },
+  true,
+);
+
+/* ---------- Product form (product page, quick add, tasting flights) ---------- */
+
+class ProductForm extends HTMLElement {
+  connectedCallback() {
+    this.form = this.querySelector('form');
+    this.button = this.querySelector('[type="submit"]');
+    this.form?.addEventListener('submit', (event) => this.onSubmit(event));
+  }
+
+  async onSubmit(event) {
+    event.preventDefault();
+    if (this.button?.getAttribute('aria-disabled') === 'true') return;
+    const data = new FormData(this.form);
+    const properties = {};
+    for (const [key, value] of data.entries()) {
+      const match = /^properties\[(.+)\]$/.exec(key);
+      if (match && value) properties[match[1]] = value;
+    }
+    const item = { id: data.get('id'), quantity: Number(data.get('quantity') || 1), properties };
+    this.setBusy(true);
+    try {
+      await cart.add([item]);
+      this.afterAdd();
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  afterAdd() {
+    const drawer = document.getElementById('CartDrawer');
+    if (window.theme.cartType === 'drawer' && drawer) {
+      openDialog(drawer, this.button);
+    } else if (window.theme.cartType === 'page') {
+      window.location.href = routes.cart;
+    } else {
+      toast(strings.added || 'Added to cart');
+    }
+  }
+
+  setBusy(busy) {
+    if (!this.button) return;
+    this.button.setAttribute('aria-busy', String(busy));
+    this.button.disabled = busy;
+  }
+}
+defineElement('product-form', ProductForm);
+
+/* ---------- Lazy section modules ---------- */
+
+const loaded = new Set();
+// Safari and Firefox reject imports still in flight when the page navigates away.
+let leaving = false;
+addEventListener('pagehide', () => {
+  leaving = true;
+});
+addEventListener('pageshow', () => {
+  leaving = false;
+});
+function load(url) {
+  if (!url || loaded.has(url)) return;
+  loaded.add(url);
+  import(url).catch((error) => {
+    loaded.delete(url); // a later trigger can try again
+    if (!leaving) console.error(error);
+  });
+}
+
+const lazyObserver =
+  'IntersectionObserver' in window
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            lazyObserver.unobserve(entry.target);
+            load(entry.target.dataset.module);
+          }
+        },
+        { rootMargin: '400px 0px' },
+      )
+    : null;
+
+/* Scenes (the wheel, the kiln) only run while its section is on screen. */
+const viewObserver =
+  'IntersectionObserver' in window
+    ? new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          entry.target.toggleAttribute('data-inview', entry.isIntersecting);
+          if (entry.isIntersecting) entry.target.setAttribute('data-seen', '');
+        }
+      })
+    : null;
+
+function scan(scope = document) {
+  for (const node of scope.querySelectorAll('[data-module]')) {
+    if (lazyObserver && node.dataset.moduleEager === undefined) lazyObserver.observe(node);
+    else load(node.dataset.module);
+  }
+  for (const node of scope.querySelectorAll('[data-ambient]')) {
+    if (viewObserver) viewObserver.observe(node);
+    else node.setAttribute('data-inview', ''), node.setAttribute('data-seen', '');
+  }
+}
+scan();
+
+// Modules can also be pulled in early on intent (hover, focus or touch).
+document.addEventListener(
+  'pointerover',
+  (event) => {
+    const node = event.target.closest?.('[data-module-intent]');
+    if (node) load(node.dataset.moduleIntent);
+  },
+  { passive: true },
+);
+document.addEventListener('focusin', (event) => {
+  const node = event.target.closest?.('[data-module-intent]');
+  if (node) load(node.dataset.moduleIntent);
+});
+
+// Theme editor: sections re-render in place.
+document.addEventListener('shopify:section:load', (event) => scan(event.target));

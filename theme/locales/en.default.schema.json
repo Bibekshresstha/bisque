@@ -1,0 +1,1220 @@
+{
+  "settings_schema": {
+    "colors": {
+      "name": "Colors",
+      "settings": {
+        "header__schemes": {
+          "content": "Color schemes"
+        },
+        "background": {
+          "label": "Background"
+        },
+        "surface": {
+          "label": "Raised surfaces"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "muted": {
+          "label": "Secondary text"
+        },
+        "accent": {
+          "label": "Buttons and links"
+        },
+        "on_accent": {
+          "label": "Button text"
+        },
+        "rule": {
+          "label": "Rules and borders"
+        },
+        "highlight": {
+          "label": "Highlight (meters and data)"
+        },
+        "media_backdrop": {
+          "label": "Image backdrop",
+          "info": "Shown behind product photos while they load and around images with transparency."
+        }
+      }
+    },
+    "typography": {
+      "name": "Typography",
+      "settings": {
+        "type_heading_font": {
+          "label": "Heading font"
+        },
+        "heading_scale": {
+          "label": "Heading size"
+        },
+        "type_body_font": {
+          "label": "Body font"
+        },
+        "body_scale": {
+          "label": "Body size"
+        }
+      }
+    },
+    "layout": {
+      "name": "Layout",
+      "settings": {
+        "page_width": {
+          "label": "Page width"
+        },
+        "section_spacing": {
+          "label": "Space between sections"
+        },
+        "button_shape": {
+          "label": "Button corners",
+          "options__square": {
+            "label": "Square"
+          },
+          "options__soft": {
+            "label": "Soft"
+          },
+          "options__pill": {
+            "label": "Round"
+          }
+        }
+      }
+    },
+    "cart": {
+      "name": "Cart",
+      "settings": {
+        "cart_type": {
+          "label": "Cart type",
+          "options__drawer": {
+            "label": "Drawer"
+          },
+          "options__page": {
+            "label": "Page"
+          }
+        },
+        "free_shipping_threshold": {
+          "label": "Free shipping from",
+          "info": "In the store currency. Set to 0 to hide the progress bar."
+        },
+        "cart_gift_note": {
+          "label": "Offer a gift note"
+        }
+      }
+    },
+    "motion": {
+      "name": "Motion",
+      "settings": {
+        "paragraph": {
+          "content": "Steam, the ink reveal and scroll-driven steps. Always off for visitors who ask for reduced motion."
+        },
+        "motion_enabled": {
+          "label": "Enable motion"
+        }
+      }
+    },
+    "search": {
+      "name": "Search",
+      "settings": {
+        "predictive_search_enabled": {
+          "label": "Show results while typing"
+        }
+      }
+    },
+    "social": {
+      "name": "Social sharing",
+      "settings": {
+        "share_image": {
+          "label": "Share image"
+        },
+        "social_instagram": {
+          "label": "Instagram"
+        },
+        "social_pinterest": {
+          "label": "Pinterest"
+        }
+      }
+    },
+    "favicon": {
+      "name": "Favicon",
+      "settings": {
+        "favicon": {
+          "label": "Favicon",
+          "info": "Square image, at least 64 × 64 px."
+        }
+      }
+    },
+    "studio": {
+      "name": "Studio",
+      "settings": {
+        "logo_text": {
+          "label": "Shop name in the header",
+          "info": "Shown when no logo image is set. Leave empty to use the store name."
+        },
+        "length_unit": {
+          "label": "Sizes in",
+          "options__1": {
+            "label": "Centimetres"
+          },
+          "options__2": {
+            "label": "Inches"
+          }
+        },
+        "volume_unit": {
+          "label": "Capacity in",
+          "options__1": {
+            "label": "Millilitres"
+          },
+          "options__2": {
+            "label": "US fluid ounces"
+          }
+        },
+        "show_glazes_on_cards": {
+          "label": "Show glaze tiles on product cards"
+        },
+        "show_3d": {
+          "label": "Show 3D pots",
+          "info": "Turn off to show the still pictures in the throwing, glaze and kiln sections instead of 3D scenes. 3D models in product media still show."
+        }
+      }
+    }
+  },
+  "sections": {
+    "announcement_bar": {
+      "name": "Announcement bar",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        }
+      },
+      "blocks": {
+        "announcement": {
+          "name": "Announcement",
+          "settings": {
+            "text": {
+              "label": "Text"
+            },
+            "link": {
+              "label": "Link"
+            }
+          }
+        }
+      },
+      "presets": {
+        "name": "Announcement bar"
+      }
+    },
+    "cart_drawer": {
+      "name": "Cart drawer",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "empty_collection": {
+          "label": "Collection for an empty cart"
+        }
+      }
+    },
+    "cart_icon_bubble": {
+      "name": "Cart count"
+    },
+    "contact_form": {
+      "name": "Contact form",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "presets": {
+        "name": "Contact form"
+      }
+    },
+    "faq": {
+      "name": "FAQ",
+      "settings": {
+        "meta": {
+          "label": "Margin note"
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "schema": {
+          "label": "Add FAQ structured data"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "blocks": {
+        "question": {
+          "name": "Question",
+          "settings": {
+            "question": {
+              "label": "Question"
+            },
+            "answer": {
+              "label": "Answer"
+            }
+          }
+        }
+      },
+      "presets": {
+        "name": "FAQ"
+      }
+    },
+    "featured_collection": {
+      "name": "Featured collection",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "meta": {
+          "label": "Margin note",
+          "info": "Shown in the left margin. Leave blank to show the product count."
+        },
+        "collection": {
+          "label": "Collection"
+        },
+        "products_to_show": {
+          "label": "Products to show"
+        },
+        "columns": {
+          "label": "Columns on desktop"
+        },
+        "quick_add": {
+          "label": "Show quick add"
+        },
+        "show_view_all": {
+          "label": "Show link to the collection"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "presets": {
+        "name": "Featured collection"
+      }
+    },
+    "featured_journal": {
+      "name": "Journal posts",
+      "settings": {
+        "meta": {
+          "label": "Margin note"
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "blog": {
+          "label": "Blog"
+        },
+        "limit": {
+          "label": "Posts to show"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "presets": {
+        "name": "Journal posts"
+      }
+    },
+    "footer": {
+      "name": "Footer",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "credit": {
+          "label": "Credit line",
+          "info": "A short line beside the copyright, such as a theme or studio credit."
+        },
+        "show_powered_by": {
+          "label": "Show \"Powered by Shopify\""
+        }
+      },
+      "blocks": {
+        "brand": {
+          "name": "Store name and text",
+          "settings": {
+            "text": {
+              "label": "Text"
+            }
+          }
+        },
+        "menu": {
+          "name": "Menu",
+          "settings": {
+            "heading": {
+              "label": "Heading"
+            },
+            "menu": {
+              "label": "Menu"
+            }
+          }
+        },
+        "text": {
+          "name": "Text",
+          "settings": {
+            "heading": {
+              "label": "Heading"
+            },
+            "text": {
+              "label": "Text"
+            }
+          }
+        }
+      }
+    },
+    "header": {
+      "name": "Header",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "logo": {
+          "label": "Logo"
+        },
+        "logo_width": {
+          "label": "Logo width"
+        },
+        "menu": {
+          "label": "Menu"
+        },
+        "sticky": {
+          "label": "Stick to the top on scroll"
+        },
+        "show_search": {
+          "label": "Show search"
+        }
+      }
+    },
+    "image_with_text": {
+      "name": "Image with text",
+      "settings": {
+        "image": {
+          "label": "Image"
+        },
+        "image_position": {
+          "label": "Image position",
+          "options__1": {
+            "label": "Left"
+          },
+          "options__2": {
+            "label": "Right"
+          }
+        },
+        "ratio": {
+          "label": "Image shape",
+          "options__1": {
+            "label": "Portrait"
+          },
+          "options__2": {
+            "label": "Square"
+          },
+          "options__3": {
+            "label": "Landscape"
+          }
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "blocks": {
+        "heading": {
+          "name": "Heading",
+          "settings": {
+            "heading": {
+              "label": "Heading"
+            }
+          }
+        },
+        "text": {
+          "name": "Text",
+          "settings": {
+            "text": {
+              "label": "Text"
+            }
+          }
+        },
+        "fact": {
+          "name": "Fact",
+          "settings": {
+            "value": {
+              "label": "Figure"
+            },
+            "label": {
+              "label": "Label"
+            }
+          }
+        },
+        "button": {
+          "name": "Button",
+          "settings": {
+            "label": {
+              "label": "Label"
+            },
+            "link": {
+              "label": "Link"
+            },
+            "style": {
+              "label": "Style",
+              "options__1": {
+                "label": "Solid"
+              },
+              "options__2": {
+                "label": "Outline"
+              }
+            }
+          }
+        }
+      },
+      "presets": {
+        "name": "Image with text"
+      }
+    },
+    "main_404": {
+      "name": "Page not found",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "main_article": {
+      "name": "Blog post",
+      "settings": {
+        "show_image": {
+          "label": "Show the post image"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "main_blog": {
+      "name": "Blog posts",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "main_cart": {
+      "name": "Cart",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "main_collection": {
+      "name": "Product grid",
+      "settings": {
+        "products_per_page": {
+          "label": "Products per page"
+        },
+        "columns": {
+          "label": "Columns on desktop"
+        },
+        "default_view": {
+          "label": "Default view",
+          "options__1": {
+            "label": "Grid"
+          },
+          "options__2": {
+            "label": "List"
+          }
+        },
+        "show_description": {
+          "label": "Show collection description"
+        },
+        "enable_filtering": {
+          "label": "Enable filtering",
+          "info": "Customize filters with the Search & Discovery app."
+        },
+        "enable_sorting": {
+          "label": "Enable sorting"
+        },
+        "quick_add": {
+          "label": "Show quick add"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "main_list_collections": {
+      "name": "Collections list",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "main_page": {
+      "name": "Page",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "main_product": {
+      "name": "Product information",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "sticky_bar": {
+          "label": "Show a sticky add bar on phones"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "blocks": {
+        "title": {
+          "name": "Title"
+        },
+        "price": {
+          "name": "Price"
+        },
+        "variant_picker": {
+          "name": "Variant picker",
+          "settings": {
+            "paragraph__1": {
+              "content": "Glaze shows as test tiles, other options as buttons. Every option is a real radio group, so it works without JavaScript."
+            }
+          }
+        },
+        "buy_buttons": {
+          "name": "Buy buttons"
+        },
+        "description": {
+          "name": "Description"
+        },
+        "collapsible": {
+          "name": "Collapsible row",
+          "settings": {
+            "heading": {
+              "label": "Heading"
+            },
+            "content": {
+              "label": "Text"
+            }
+          }
+        },
+        "text": {
+          "name": "Text",
+          "settings": {
+            "text": {
+              "label": "Text"
+            },
+            "style": {
+              "label": "Style",
+              "options__1": {
+                "label": "Small"
+              },
+              "options__2": {
+                "label": "Body"
+              }
+            }
+          }
+        },
+        "details": {
+          "name": "Pot details",
+          "settings": {
+            "paragraph__1": {
+              "content": "Size, capacity, clay, firing and use, from the bisque metafields. Class dates show length, group size and level instead."
+            },
+            "heading": {
+              "label": "Heading"
+            },
+            "class_heading": {
+              "label": "Heading on classes"
+            }
+          }
+        },
+        "drawing": {
+          "name": "Scale drawing",
+          "settings": {
+            "paragraph__1": {
+              "content": "A profile drawing of the pot beside the everyday mug, drawn from bisque.profile. Hidden for products without a profile."
+            },
+            "heading": {
+              "label": "Heading"
+            }
+          }
+        }
+      }
+    },
+    "main_search": {
+      "name": "Search results",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "newsletter": {
+      "name": "Newsletter",
+      "settings": {
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "button_label": {
+          "label": "Button label"
+        }
+      },
+      "presets": {
+        "name": "Newsletter"
+      }
+    },
+    "predictive_search": {
+      "name": "Predictive search"
+    },
+    "product_recommendations": {
+      "name": "Product recommendations",
+      "settings": {
+        "paragraph__1": {
+          "content": "Complementary picks come from the bisque.pairs_with metafield first, then Shopify's complementary recommendations (Search & Discovery). Related picks come from Shopify's related recommendations."
+        },
+        "intent": {
+          "label": "Show",
+          "options__1": {
+            "label": "Products that go with it"
+          },
+          "options__2": {
+            "label": "Similar products"
+          }
+        },
+        "meta": {
+          "label": "Margin note"
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "limit": {
+          "label": "Products to show"
+        },
+        "quick_add": {
+          "label": "Show quick add"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "rich_text": {
+      "name": "Rich text",
+      "settings": {
+        "alignment": {
+          "label": "Alignment",
+          "options__1": {
+            "label": "Left"
+          },
+          "options__2": {
+            "label": "Center"
+          }
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "blocks": {
+        "heading": {
+          "name": "Heading",
+          "settings": {
+            "heading": {
+              "label": "Heading"
+            }
+          }
+        },
+        "text": {
+          "name": "Text",
+          "settings": {
+            "text": {
+              "label": "Text"
+            },
+            "serif": {
+              "label": "Set in the heading font"
+            }
+          }
+        },
+        "button": {
+          "name": "Button",
+          "settings": {
+            "label": {
+              "label": "Label"
+            },
+            "link": {
+              "label": "Link"
+            }
+          }
+        }
+      },
+      "presets": {
+        "name": "Rich text"
+      }
+    },
+    "main_password": {
+      "name": "Opening soon",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        }
+      }
+    },
+    "care_guide": {
+      "name": "Care guide",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "intro": {
+          "label": "Introduction"
+        },
+        "link_label": {
+          "label": "Link label"
+        },
+        "link": {
+          "label": "Link"
+        },
+        "color_scheme": {
+          "label": "Colour scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "blocks": {
+        "care": {
+          "name": "Care note",
+          "settings": {
+            "title": {
+              "label": "Title"
+            },
+            "text": {
+              "label": "Text"
+            }
+          }
+        }
+      },
+      "presets": {
+        "name": "Care guide"
+      }
+    },
+    "glaze_library": {
+      "name": "Glaze library",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "intro": {
+          "label": "Introduction"
+        },
+        "legend": {
+          "label": "Picker label"
+        },
+        "product": {
+          "label": "Pot",
+          "info": "The pot that wears each glaze in 3D. It needs the bisque.profile metafield. Glazes come from the Glaze metaobjects."
+        },
+        "show_link": {
+          "label": "Link to pieces in each glaze"
+        },
+        "color_scheme": {
+          "label": "Colour scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "presets": {
+        "name": "Glaze library"
+      }
+    },
+    "hero": {
+      "name": "Hero",
+      "settings": {
+        "image": {
+          "label": "Image",
+          "info": "A tall picture works best (4:5). It loads first, so keep it under 1440 px wide."
+        },
+        "caption": {
+          "label": "Caption",
+          "info": "Name the pieces in the picture."
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "button_label": {
+          "label": "Button label"
+        },
+        "button_link": {
+          "label": "Button link"
+        },
+        "button2_label": {
+          "label": "Second button label"
+        },
+        "button2_link": {
+          "label": "Second button link"
+        },
+        "color_scheme": {
+          "label": "Colour scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "presets": {
+        "name": "Hero"
+      }
+    },
+    "kiln_sequence": {
+      "name": "Kiln sequence",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "intro": {
+          "label": "Introduction"
+        },
+        "legend": {
+          "label": "Picker label"
+        },
+        "product": {
+          "label": "Pot",
+          "info": "Shown in 3D. It needs the bisque.profile metafield."
+        },
+        "glaze": {
+          "label": "Glaze for the last stage",
+          "info": "The name of a Glaze metaobject."
+        },
+        "color_scheme": {
+          "label": "Colour scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "blocks": {
+        "firing": {
+          "name": "Stage",
+          "settings": {
+            "stage": {
+              "label": "Look in 3D",
+              "options__1": {
+                "label": "Raw clay"
+              },
+              "options__2": {
+                "label": "Bisque fired"
+              },
+              "options__3": {
+                "label": "Glaze fired"
+              }
+            },
+            "image": {
+              "label": "Picture",
+              "info": "Shown when the 3D pot can't play (reduced motion, no WebGL, data saver)."
+            },
+            "heading": {
+              "label": "Name"
+            },
+            "fact": {
+              "label": "Temperature or time"
+            },
+            "text": {
+              "label": "Text"
+            }
+          }
+        }
+      },
+      "presets": {
+        "name": "Kiln sequence"
+      }
+    },
+    "wheel_throw": {
+      "name": "Throwing on the wheel",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "intro": {
+          "label": "Introduction"
+        },
+        "product": {
+          "label": "Pot",
+          "info": "The clay takes this pot's shape in the last step. It needs the bisque.profile metafield."
+        },
+        "link_label": {
+          "label": "Link label"
+        },
+        "color_scheme": {
+          "label": "Colour scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "blocks": {
+        "step": {
+          "name": "Step",
+          "settings": {
+            "stage": {
+              "label": "Clay shape",
+              "options__1": {
+                "label": "Wedged ball"
+              },
+              "options__2": {
+                "label": "Centred"
+              },
+              "options__3": {
+                "label": "Opened"
+              },
+              "options__4": {
+                "label": "Pulled cylinder"
+              },
+              "options__5": {
+                "label": "Finished shape"
+              }
+            },
+            "image": {
+              "label": "Picture",
+              "info": "Shown when the 3D clay can't play (reduced motion, no WebGL, data saver)."
+            },
+            "heading": {
+              "label": "Heading"
+            },
+            "text": {
+              "label": "Text"
+            }
+          }
+        }
+      },
+      "presets": {
+        "name": "Throwing on the wheel"
+      }
+    },
+    "workshops": {
+      "name": "Wheel classes",
+      "settings": {
+        "product": {
+          "label": "Class",
+          "info": "A product with one variant per date. Seats left come from each date's inventory."
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "dates_heading": {
+          "label": "Dates heading"
+        },
+        "note": {
+          "label": "Note under the dates"
+        },
+        "color_scheme": {
+          "label": "Colour scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "presets": {
+        "name": "Wheel classes"
+      }
+    }
+  }
+}

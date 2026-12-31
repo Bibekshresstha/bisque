@@ -1,0 +1,34 @@
+{%- doc -%}
+  A length or a volume in the unit chosen in theme settings, without the trailing ".0"
+  Shopify prints for decimal metafields. The number and unit are joined by a no-break space
+  character (U+00A0), not the &nbsp; entity, so the value can be passed into a translation:
+  the t filter escapes what it interpolates, which would print "&nbsp;" as text.
+
+  @param {number} value - centimetres (length) or millilitres (volume)
+  @param {string} [kind] - 'length' (default) or 'volume'
+{%- enddoc -%}
+{%- liquid
+  if kind == 'volume'
+    if settings.volume_unit == 'floz'
+      assign amount = value | times: 0.033814 | round: 1
+      assign unit = 'general.units.floz' | t
+    else
+      assign amount = value | round
+      assign unit = 'general.units.ml' | t
+    endif
+  else
+    if settings.length_unit == 'in'
+      assign amount = value | divided_by: 2.54 | round: 1
+      assign unit = 'general.units.in' | t
+    else
+      assign amount = value | round: 1
+      assign unit = 'general.units.cm' | t
+    endif
+  endif
+  assign text = amount | append: ''
+  assign parts = text | split: '.'
+  if parts.size == 2 and parts.last == '0'
+    assign text = parts.first
+  endif
+-%}
+{{- text }} {{ unit -}}

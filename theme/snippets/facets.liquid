@@ -1,0 +1,67 @@
+{%- doc -%}
+  Storefront filters (collection.filters / search.filters) as a form: list filters as
+  checkboxes with counts, the price filter as a two-thumb range slider.
+
+  @param {object} results - the collection or search object
+  @param {string} section_id - the section rendering this, for the Section Rendering API
+{%- enddoc -%}
+<facet-form class="facets" data-facets-part="filters" data-section="{{ section_id }}" data-module="{{ 'facets.js' | asset_url }}" data-module-eager>
+  <form class="facets__form" id="FacetsForm-{{ section_id }}" action="{{ request.path }}" method="get">
+    {%- for filter in results.filters -%}
+      {%- assign filter_open = true -%}
+      {%- if forloop.index > 3 and filter.active_values.size == 0 -%}
+        {%- assign filter_open = false -%}
+      {%- endif -%}
+      <details class="facet"{% if filter_open %} open{% endif %}>
+        <summary class="facet__summary">
+          <span>{{ filter.label }}</span>
+          {%- if filter.active_values.size > 0 and filter.type == 'list' -%}
+            <span class="facet__active tabular">{{ filter.active_values.size }}</span>
+          {%- endif -%}
+          {% render 'icon', name: 'chevron', class: 'facet__chevron' %}
+        </summary>
+        <div class="facet__body">
+          {%- case filter.type -%}
+            {%- when 'price_range' -%}
+              {% render 'price-range', filter: filter, id_prefix: section_id %}
+            {%- when 'boolean', 'list' -%}
+              <ul class="facet__list" role="list">
+                {%- for value in filter.values -%}
+                  {%- assign input_id = section_id | append: '-' | append: filter.param_name | append: '-' | append: forloop.index | handleize -%}
+                  <li>
+                    <input
+                      type="checkbox"
+                      id="{{ input_id }}"
+                      name="{{ value.param_name }}"
+                      value="{{ value.value }}"
+                      class="facet__checkbox"
+                      {% if value.active %}checked{% endif %}
+                      {% if value.count == 0 and value.active == false %}disabled{% endif %}
+                    >
+                    <label for="{{ input_id }}" class="facet__label">
+                      {%- if filter.param_name == 'filter.v.option.glaze' -%}
+                        {%- liquid
+                          assign glaze_handle = value.label | handle
+                          assign glaze = shop.metaobjects.glaze[glaze_handle]
+                          assign swatch = glaze.swatch.value | default: '#c9ab8b'
+                          assign glaze_break = glaze.pbr.value.break | default: swatch
+                        -%}
+                        <span class="facet__value"><span class="tile" style="--glaze: {{ swatch }}; --break: {{ glaze_break }};" aria-hidden="true"></span>{{ value.label }}</span>
+                      {%- else -%}
+                        <span>{{ value.label }}</span>
+                      {%- endif -%}
+                      <span class="facet__count tabular" aria-hidden="true">{{ value.count }}</span>
+                      <span class="visually-hidden">{{ 'collections.filters.count' | t: count: value.count }}</span>
+                    </label>
+                  </li>
+                {%- endfor -%}
+              </ul>
+          {%- endcase -%}
+        </div>
+      </details>
+    {%- endfor -%}
+    <noscript>
+      <button type="submit" class="button button--secondary button--full">{{ 'collections.filters.apply' | t }}</button>
+    </noscript>
+  </form>
+</facet-form>

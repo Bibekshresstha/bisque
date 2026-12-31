@@ -1,0 +1,26 @@
+{%- doc -%}
+  Numbered pagination from a paginate object.
+
+  @param {object} paginate - the paginate object
+{%- enddoc -%}
+{%- if paginate.pages > 1 -%}
+  <nav aria-label="{{ 'general.pagination.label' | t }}">
+    <ul class="pagination" role="list">
+      {%- if paginate.previous -%}
+        <li><a href="{{ paginate.previous.url }}" data-facet-link aria-label="{{ 'general.pagination.previous' | t }}">{% render 'icon', name: 'chevron', class: 'pagination__prev' %}</a></li>
+      {%- endif -%}
+      {%- for part in paginate.parts -%}
+        <li>
+          {%- if part.is_link -%}
+            <a href="{{ part.url }}" data-facet-link aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</a>
+          {%- else -%}
+            <span aria-current="page" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</span>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+      {%- if paginate.next -%}
+        <li><a href="{{ paginate.next.url }}" data-facet-link aria-label="{{ 'general.pagination.next' | t }}">{% render 'icon', name: 'chevron', class: 'pagination__next' %}</a></li>
+      {%- endif -%}
+    </ul>
+  </nav>
+{%- endif -%}

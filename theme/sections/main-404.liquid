@@ -1,0 +1,59 @@
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width">
+    <header class="section-head">
+      <p class="section-head__meta tabular">404</p>
+      <div>
+        <h1 class="section-head__title">{{ 'templates.404.title' | t }}</h1>
+        <p class="section-head__intro">{{ 'templates.404.subtext' | t }}</p>
+      </div>
+    </header>
+    <div class="not-found">
+      <form action="{{ routes.search_url }}" method="get" role="search" class="not-found__search">
+        <label for="NotFoundSearch" class="visually-hidden">{{ 'general.search.title' | t }}</label>
+        <input id="NotFoundSearch" class="input" type="search" name="q" placeholder="{{ 'general.search.placeholder' | t }}">
+        <button type="submit" class="button">{{ 'general.search.submit' | t }}</button>
+      </form>
+      <a href="{{ routes.all_products_collection_url }}" class="link">{{ 'templates.404.link' | t }}</a>
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_404.name",
+  "tag": "section",
+  "class": "section-main-404",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.main_404.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.main_404.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_404.settings.padding_top.label",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_404.settings.padding_bottom.label",
+      "default": 96
+    }
+  ]
+}
+{% endschema %}

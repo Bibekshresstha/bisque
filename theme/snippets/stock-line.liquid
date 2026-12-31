@@ -1,0 +1,29 @@
+{%- doc -%}
+  One line about how many are left: seats for a class, "the only one" for a one-of-a-kind
+  piece, a count when a firing is nearly sold, or plain "in stock".
+
+  @param {object} product - the product
+  @param {object} variant - the variant to describe
+{%- enddoc -%}
+{%- liquid
+  assign edition_handle = product.metafields.bisque.edition.value | handle
+  assign tracked = false
+  if variant.inventory_management == 'shopify'
+    assign tracked = true
+  endif
+-%}
+{%- if product.type == 'Class' -%}
+  {%- if variant.available -%}
+    {%- if tracked -%}{{ 'products.product.seats_left' | t: count: variant.inventory_quantity }}{%- endif -%}
+  {%- else -%}
+    {{- 'products.product.class_full_note' | t -}}
+  {%- endif -%}
+{%- elsif variant.available == false -%}
+  {{- 'products.product.sold_out_note' | t -}}
+{%- elsif edition_handle == 'one-of-a-kind' -%}
+  {{- 'products.product.only_one' | t -}}
+{%- elsif tracked and variant.inventory_quantity <= 3 -%}
+  {{- 'products.product.low_stock' | t: count: variant.inventory_quantity -}}
+{%- else -%}
+  {{- 'products.product.in_stock' | t -}}
+{%- endif -%}

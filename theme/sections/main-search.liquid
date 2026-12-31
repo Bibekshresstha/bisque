@@ -1,0 +1,88 @@
+{{ 'section-collection.css' | asset_url | stylesheet_tag }}
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width">
+    <header class="section-head">
+      <p class="section-head__meta">
+        {%- if search.performed -%}{{ 'templates.search.results_count' | t: count: search.results_count }}{%- endif -%}
+      </p>
+      <div>
+        <h1 class="section-head__title">
+          {%- if search.performed -%}{{ 'templates.search.title_terms' | t: terms: search.terms }}{%- else -%}{{ 'general.search.title' | t }}{%- endif -%}
+        </h1>
+        <form action="{{ routes.search_url }}" method="get" role="search" class="search-page__form">
+          <label for="SearchPageInput" class="visually-hidden">{{ 'general.search.title' | t }}</label>
+          <input id="SearchPageInput" class="input" type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ 'general.search.placeholder' | t }}">
+          <button type="submit" class="button">{{ 'general.search.submit' | t }}</button>
+        </form>
+      </div>
+    </header>
+
+    {%- if search.performed -%}
+      {%- paginate search.results by 24 -%}
+        {%- if search.results_count == 0 -%}
+          <p class="muted">{{ 'general.search.no_results' | t: terms: search.terms }}</p>
+        {%- else -%}
+          <ul class="grid" role="list" style="--cols: 4; --cols-tablet: 3; --cols-mobile: 2">
+            {%- for item in search.results -%}
+              <li>
+                {%- case item.object_type -%}
+                  {%- when 'product' -%}
+                    {% render 'product-card', form_prefix: section.id, product: item, quick_add: true, heading_tag: 'h2' %}
+                  {%- when 'article' -%}
+                    {% render 'article-card', article: item, heading_tag: 'h2' %}
+                  {%- else -%}
+                    <article class="article-card">
+                      <p class="article-card__date text-sm muted">{{ 'templates.search.page' | t }}</p>
+                      <h2 class="article-card__title h4"><a href="{{ item.url }}">{{ item.title }}</a></h2>
+                      <p class="article-card__excerpt text-sm muted">{{ item.content | strip_html | truncatewords: 24 }}</p>
+                    </article>
+                {%- endcase -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+          {% render 'pagination', paginate: paginate %}
+        {%- endif -%}
+      {%- endpaginate -%}
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_search.name",
+  "tag": "section",
+  "class": "section-main-search",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.main_search.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.main_search.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_search.settings.padding_top.label",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_search.settings.padding_bottom.label",
+      "default": 96
+    }
+  ]
+}
+{% endschema %}

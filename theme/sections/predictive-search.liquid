@@ -1,0 +1,89 @@
+{%- comment -%}
+  Rendered through the Section Rendering API: /search/suggest?q=...&section_id=predictive-search
+{%- endcomment -%}
+{%- if predictive_search.performed -%}
+  {%- liquid
+    assign products = predictive_search.resources.products
+    assign queries = predictive_search.resources.queries
+    assign articles = predictive_search.resources.articles
+    assign pages = predictive_search.resources.pages
+    assign collections = predictive_search.resources.collections
+    assign total = products.size | plus: articles.size | plus: pages.size | plus: collections.size
+    assign option_index = 0
+  -%}
+  <div class="predictive" data-predictive-results data-count="{{ total }}">
+    {%- if total == 0 and queries.size == 0 -%}
+      <p class="predictive__empty">{{ 'general.search.no_results' | t: terms: predictive_search.terms }}</p>
+    {%- else -%}
+      <div class="predictive__grid">
+        {%- if queries.size > 0 or collections.size > 0 or articles.size > 0 or pages.size > 0 -%}
+          <div class="predictive__aside">
+            {%- if queries.size > 0 -%}
+              <h3 class="predictive__heading">{{ 'general.search.suggestions' | t }}</h3>
+              <ul class="predictive__list" role="list">
+                {%- for query in queries -%}
+                  {%- assign option_index = option_index | plus: 1 -%}
+                  <li id="PredictiveOption-{{ option_index }}" role="option" aria-selected="false">
+                    <a href="{{ query.url }}" tabindex="-1">{{ query.styled_text }}</a>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            {%- endif -%}
+            {%- if collections.size > 0 or pages.size > 0 or articles.size > 0 -%}
+              <h3 class="predictive__heading">{{ 'general.search.pages' | t }}</h3>
+              <ul class="predictive__list" role="list">
+                {%- for collection in collections -%}
+                  {%- assign option_index = option_index | plus: 1 -%}
+                  <li id="PredictiveOption-{{ option_index }}" role="option" aria-selected="false"><a href="{{ collection.url }}" tabindex="-1">{{ collection.title }}</a></li>
+                {%- endfor -%}
+                {%- for article in articles -%}
+                  {%- assign option_index = option_index | plus: 1 -%}
+                  <li id="PredictiveOption-{{ option_index }}" role="option" aria-selected="false"><a href="{{ article.url }}" tabindex="-1">{{ article.title }}</a></li>
+                {%- endfor -%}
+                {%- for page in pages -%}
+                  {%- assign option_index = option_index | plus: 1 -%}
+                  <li id="PredictiveOption-{{ option_index }}" role="option" aria-selected="false"><a href="{{ page.url }}" tabindex="-1">{{ page.title }}</a></li>
+                {%- endfor -%}
+              </ul>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+        {%- if products.size > 0 -%}
+          <div>
+            <h3 class="predictive__heading">{{ 'general.search.products' | t }}</h3>
+            <ul class="predictive__products" role="list">
+              {%- for product in products -%}
+                {%- assign option_index = option_index | plus: 1 -%}
+                <li id="PredictiveOption-{{ option_index }}" role="option" aria-selected="false">
+                  <a href="{{ product.url }}" class="predictive__product" tabindex="-1">
+                    <span class="media predictive__media">
+                      {%- if product.featured_image -%}
+                        {{ product.featured_image | image_url: width: 160 | image_tag: widths: '80, 120, 160', sizes: '4rem', alt: '', loading: 'lazy' }}
+                      {%- endif -%}
+                    </span>
+                    <span class="predictive__product-text">
+                      <span class="predictive__title">{{ product.title | highlight: predictive_search.terms }}</span>
+                      <span class="predictive__kind">{{ product.type }}</span>
+                    </span>
+                    {% render 'price', product: product %}
+                  </a>
+                </li>
+              {%- endfor -%}
+            </ul>
+          </div>
+        {%- endif -%}
+      </div>
+      {%- assign option_index = option_index | plus: 1 -%}
+      <a href="{{ routes.search_url }}?q={{ predictive_search.terms | url_encode }}&amp;type=product,article,page" class="predictive__all link" id="PredictiveOption-{{ option_index }}" role="option" aria-selected="false" tabindex="-1">
+        {{- 'general.search.see_all' | t: terms: predictive_search.terms -}}
+      </a>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.predictive_search.name",
+  "settings": []
+}
+{% endschema %}

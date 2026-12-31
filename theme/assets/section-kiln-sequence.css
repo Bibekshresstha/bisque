@@ -1,0 +1,125 @@
+/* Kiln sequence: three stages as a radio group; the checked one picks the picture and the
+   notes by position (CSS :has), so it works without JavaScript. With WebGL the pot on the plate
+   changes instead and comes out of the kiln glowing. */
+.kiln {
+  display: grid;
+  gap: var(--space-5);
+}
+.kiln__plate {
+  aspect-ratio: 1;
+  max-height: 64svh;
+  width: 100%;
+}
+.kiln__poster {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.kiln:has(.kiln__option:nth-child(1) .kiln__input:checked) .kiln__plate:not(.is-live) > .kiln__poster:nth-child(1),
+.kiln:has(.kiln__option:nth-child(2) .kiln__input:checked) .kiln__plate:not(.is-live) > .kiln__poster:nth-child(2),
+.kiln:has(.kiln__option:nth-child(3) .kiln__input:checked) .kiln__plate:not(.is-live) > .kiln__poster:nth-child(3) {
+  visibility: visible;
+}
+
+.kiln__picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.kiln__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1.5px solid var(--color-rule);
+  border-radius: var(--radius);
+}
+.kiln__option {
+  position: relative;
+}
+.kiln__option + .kiln__option {
+  border-left: 1.5px solid var(--color-rule);
+}
+.kiln__input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.kiln__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 3rem;
+  padding: var(--space-2);
+  cursor: pointer;
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+.kiln__number {
+  color: var(--color-muted);
+  font-size: var(--text-base);
+}
+.kiln__input:checked + .kiln__label {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.kiln__input:checked + .kiln__label .kiln__number {
+  color: inherit;
+}
+.kiln__option:first-child .kiln__label {
+  border-radius: calc(var(--radius) - 1.5px) 0 0 calc(var(--radius) - 1.5px);
+}
+.kiln__option:last-child .kiln__label {
+  border-radius: 0 calc(var(--radius) - 1.5px) calc(var(--radius) - 1.5px) 0;
+}
+.kiln__input:focus-visible + .kiln__label {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.kiln__details {
+  margin-top: var(--space-4);
+  min-height: 9rem;
+}
+.kiln__detail {
+  display: none;
+}
+.kiln:has(.kiln__option:nth-child(1) .kiln__input:checked) .kiln__detail:nth-child(1),
+.kiln:has(.kiln__option:nth-child(2) .kiln__input:checked) .kiln__detail:nth-child(2),
+.kiln:has(.kiln__option:nth-child(3) .kiln__input:checked) .kiln__detail:nth-child(3) {
+  display: block;
+}
+.kiln__fact {
+  color: var(--color-highlight);
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-style: italic;
+}
+.kiln__text {
+  max-width: 23.23em;
+  margin-top: var(--space-2);
+  line-height: 1.6;
+}
+.kiln__text > * + * {
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 990px) {
+  .kiln {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--space-6);
+    align-items: center;
+  }
+  .kiln__plate {
+    aspect-ratio: 4 / 5;
+    max-height: 78svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiln__label {
+    transition: none;
+  }
+}

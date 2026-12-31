@@ -1,0 +1,155 @@
+/* Throwing on the wheel: the steps scroll normally past a plate that stays in view. On phones
+   the plate sits across the top of the screen and the steps pass under it.
+   The plate keeps the posters' own 4:5 frame at every width, so a poster fills it edge to edge
+   (no padding beside the rendered shadow) and the live scene opens in the same frame. */
+.throw {
+  display: grid;
+}
+.throw__plate {
+  position: sticky;
+  top: var(--sticky-top);
+  z-index: 3;
+  justify-self: center;
+  width: auto;
+  height: 46svh;
+  aspect-ratio: 4 / 5;
+  /* A band of page colour either side, so the steps passing under the plate stay hidden. */
+  box-shadow: 0 0 0 100vmax var(--color-bg);
+  clip-path: inset(0 -100vmax);
+}
+.throw__poster {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* A new stage rises from the foot to the rim; the one it replaces waits underneath. */
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0s linear 520ms;
+}
+.throw__poster.is-active {
+  z-index: 1;
+  clip-path: inset(0);
+  transition: clip-path 500ms var(--ease-wheel);
+}
+
+.throw__steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.throw__step {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: center;
+  min-height: 52svh;
+  padding-block: var(--space-5);
+}
+.throw__number {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1.5px solid var(--color-rule);
+  border-radius: 50%;
+  color: var(--color-muted);
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  line-height: 1;
+  transition: border-color 300ms var(--ease-out), color 300ms var(--ease-out), background-color 300ms var(--ease-out);
+}
+.throw__step.is-active .throw__number {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.throw__title {
+  font-size: var(--h3);
+  font-weight: 400;
+  line-height: 1.15;
+}
+.throw__text {
+  max-width: 21.12em;
+  margin-top: var(--space-2);
+  line-height: 1.6;
+}
+.throw__text > * + * {
+  margin-top: var(--space-2);
+}
+.throw__end {
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 750px) {
+  .throw {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .throw__plate {
+    grid-column: 2;
+    grid-row: 1;
+    top: calc(var(--sticky-top) + var(--space-4));
+    /* As wide as the column allows while the whole 4:5 plate still fits on screen. */
+    width: min(100%, (100svh - var(--sticky-top) - var(--space-4) * 2) * 0.8, 45rem);
+    height: auto;
+    box-shadow: none;
+    clip-path: none;
+  }
+  .throw__steps {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .throw__step {
+    min-height: 72svh;
+  }
+  .throw__step:first-child {
+    min-height: 56svh;
+    align-content: start;
+    padding-top: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .throw__poster,
+  .throw__poster.is-active,
+  .throw__number {
+    transition: none;
+  }
+}
+
+/* Without JavaScript the five pictures sit in a row above the steps. */
+.no-js .throw__plate {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: var(--space-1);
+  justify-self: stretch;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  box-shadow: none;
+  clip-path: none;
+  background: none;
+}
+.no-js .throw__poster {
+  position: static;
+  aspect-ratio: 4 / 5;
+  height: auto;
+  clip-path: none;
+  border-radius: var(--radius-media);
+  background: var(--media-backdrop);
+}
+.no-js .throw__step {
+  min-height: 0;
+}
+@media (min-width: 750px) {
+  .no-js .throw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .no-js .throw__plate,
+  .no-js .throw__steps {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

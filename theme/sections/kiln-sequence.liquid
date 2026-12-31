@@ -1,0 +1,230 @@
+{{ 'section-kiln-sequence.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign product = section.settings.product
+  assign profile = product.metafields.bisque.profile.value
+  assign glaze_handle = section.settings.glaze | handle
+  assign glaze = shop.metaobjects.glaze[glaze_handle]
+  assign firings = section.blocks | where: 'type', 'firing'
+  assign group = 'Kiln-' | append: section.id
+-%}
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width kiln">
+    <div class="kiln__copy">
+      <div class="section-head">
+        {%- if section.settings.heading != blank -%}
+          <h2 class="section-head__title">{{ section.settings.heading }}</h2>
+        {%- endif -%}
+        {%- if section.settings.intro != blank -%}
+          <div class="section-head__intro">{{ section.settings.intro }}</div>
+        {%- endif -%}
+      </div>
+
+      {%- if firings.size > 0 -%}
+        <fieldset class="kiln__picker">
+          <legend class="visually-hidden">{{ section.settings.legend }}</legend>
+          <div class="kiln__options">
+            {%- for block in firings -%}
+              {%- assign input_id = group | append: '-' | append: forloop.index -%}
+              <div class="kiln__option" {{ block.shopify_attributes }}>
+                <input
+                  class="kiln__input"
+                  type="radio"
+                  id="{{ input_id }}"
+                  name="{{ group }}"
+                  value="{{ block.settings.stage }}"
+                  aria-describedby="{{ input_id }}-about"
+                  data-kiln
+                  {% if forloop.first %}
+                    checked
+                  {% endif %}
+                >
+                <label class="kiln__label" for="{{ input_id }}">
+                  <span class="kiln__number" aria-hidden="true">{{ forloop.index }}</span>
+                  <span class="kiln__name">{{ block.settings.heading }}</span>
+                </label>
+              </div>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+
+        <div class="kiln__details">
+          {%- for block in firings -%}
+            {%- assign input_id = group | append: '-' | append: forloop.index -%}
+            <div class="kiln__detail" id="{{ input_id }}-about">
+              {%- if block.settings.fact != blank -%}
+                <p class="kiln__fact">{{ block.settings.fact }}</p>
+              {%- endif -%}
+              <div class="kiln__text">{{ block.settings.text }}</div>
+            </div>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <pot-scene
+      class="kiln__plate media"
+      {% if settings.show_3d %}data-module="{{ 'bisque-scenes.js' | asset_url }}"{% endif %}
+      data-scene-src="{{ 'scene-kiln.js' | asset_url }}"
+    >
+      {%- for block in firings -%}
+        {%- if block.settings.image -%}
+          {{ block.settings.image | image_url: width: 960 | image_tag: sizes: '(min-width: 990px) 40vw, 100vw', widths: '480, 720, 960', loading: 'lazy', alt: block.settings.image.alt, class: 'kiln__poster' }}
+        {%- else -%}
+          {{ 'product-1' | placeholder_svg_tag: 'kiln__poster placeholder' }}
+        {%- endif -%}
+      {%- endfor -%}
+      <script type="application/json" data-scene-data>{"form": {{ profile | json }}, "glaze": {%- if glaze -%}{"pbr": {{ glaze.pbr.value | json }} }{%- else -%}null{%- endif -%} }</script>
+    </pot-scene>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.kiln_sequence.name",
+  "tag": "section",
+  "class": "section-kiln-sequence",
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:sections.kiln_sequence.settings.heading.label",
+      "default": "Twice through the kiln"
+    },
+    {
+      "type": "richtext",
+      "id": "intro",
+      "label": "t:sections.kiln_sequence.settings.intro.label",
+      "default": "<p>The same pot before, between and after its two firings.</p>"
+    },
+    {
+      "type": "text",
+      "id": "legend",
+      "label": "t:sections.kiln_sequence.settings.legend.label",
+      "default": "Firing stage"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "t:sections.kiln_sequence.settings.product.label",
+      "info": "t:sections.kiln_sequence.settings.product.info"
+    },
+    {
+      "type": "text",
+      "id": "glaze",
+      "label": "t:sections.kiln_sequence.settings.glaze.label",
+      "info": "t:sections.kiln_sequence.settings.glaze.info",
+      "default": "Celadon"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.kiln_sequence.settings.color_scheme.label",
+      "default": "scheme-4"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.kiln_sequence.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.kiln_sequence.settings.padding_top.label",
+      "default": 88
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.kiln_sequence.settings.padding_bottom.label",
+      "default": 88
+    }
+  ],
+  "blocks": [
+    {
+      "type": "firing",
+      "name": "t:sections.kiln_sequence.blocks.firing.name",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "select",
+          "id": "stage",
+          "label": "t:sections.kiln_sequence.blocks.firing.settings.stage.label",
+          "options": [
+            {
+              "value": "raw",
+              "label": "t:sections.kiln_sequence.blocks.firing.settings.stage.options__1.label"
+            },
+            {
+              "value": "bisque",
+              "label": "t:sections.kiln_sequence.blocks.firing.settings.stage.options__2.label"
+            },
+            {
+              "value": "glazed",
+              "label": "t:sections.kiln_sequence.blocks.firing.settings.stage.options__3.label"
+            }
+          ],
+          "default": "raw"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "t:sections.kiln_sequence.blocks.firing.settings.image.label",
+          "info": "t:sections.kiln_sequence.blocks.firing.settings.image.info"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "t:sections.kiln_sequence.blocks.firing.settings.heading.label",
+          "default": "Raw"
+        },
+        {
+          "type": "text",
+          "id": "fact",
+          "label": "t:sections.kiln_sequence.blocks.firing.settings.fact.label"
+        },
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "t:sections.kiln_sequence.blocks.firing.settings.text.label",
+          "default": "<p>Bone dry and fragile. Raw clay can still go back in the bucket.</p>"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.kiln_sequence.presets.name",
+      "blocks": [
+        {
+          "type": "firing",
+          "settings": {
+            "stage": "raw",
+            "heading": "Raw"
+          }
+        },
+        {
+          "type": "firing",
+          "settings": {
+            "stage": "bisque",
+            "heading": "Bisque"
+          }
+        },
+        {
+          "type": "firing",
+          "settings": {
+            "stage": "glazed",
+            "heading": "Glazed"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

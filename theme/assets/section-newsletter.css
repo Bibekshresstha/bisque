@@ -1,0 +1,52 @@
+/* Newsletter: one line about the next firing and an email field. */
+.newsletter {
+  padding-block: var(--space-5);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+.newsletter__inner {
+  display: grid;
+  gap: var(--space-4) var(--gutter);
+  align-items: end;
+}
+.newsletter__copy {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 34rem;
+}
+.newsletter__text {
+  color: var(--color-muted);
+}
+.newsletter__field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.newsletter__field .input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.newsletter__field .button {
+  flex: 0 0 auto;
+}
+.newsletter__done {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+.newsletter__error {
+  margin-top: var(--space-2);
+  color: var(--color-error, #8e3b22);
+  font-size: var(--text-sm);
+}
+.newsletter__note {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+@media (min-width: 990px) {
+  .newsletter__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

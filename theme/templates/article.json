@@ -1,0 +1,21 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-article",
+      "settings": {}
+    },
+    "more": {
+      "type": "featured-collection",
+      "settings": {
+        "collection": "vases",
+        "heading": "Pots from the studio",
+        "products_to_show": 4,
+        "columns": 4
+      }
+    }
+  },
+  "order": [
+    "main",
+    "more"
+  ]
+}

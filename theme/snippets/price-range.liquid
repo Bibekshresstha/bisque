@@ -1,0 +1,72 @@
+{%- doc -%}
+  The price filter as one track with two thumbs. Each thumb's price rides under it and
+  updates while it moves; the two labels merge when they meet. Applies on release.
+  Shopify gives the filter's highest price (range_max) but no lowest, so the track runs
+  from 0 on a scale that gives low prices room (see price-scale.js).
+
+  @param {object} filter - a price_range filter
+  @param {string} id_prefix - unique id prefix
+{%- enddoc -%}
+{%- liquid
+  assign range_max = filter.range_max | default: 0
+  assign min_value = filter.min_value.value
+  assign max_value = filter.max_value.value
+-%}
+<price-range
+  class="price-range"
+  data-max="{{ range_max }}"
+  data-min-value="{{ min_value }}"
+  data-max-value="{{ max_value }}"
+  data-money-format="{{ shop.money_format | escape }}"
+  data-module="{{ 'price-range.js' | asset_url }}"
+  data-module-eager
+>
+  {%- assign range_money = range_max | money -%}
+  <p class="visually-hidden" id="{{ id_prefix }}-price-desc">{{ 'collections.filters.price_desc' | t: max: range_money }}</p>
+  <div class="price-range__slider">
+    <span class="price-range__track" aria-hidden="true"><span class="price-range__fill"></span></span>
+    <input
+      type="range"
+      class="price-range__input"
+      min="0"
+      max="200"
+      step="1"
+      value="0"
+      aria-label="{{ 'collections.filters.price_min' | t }}"
+      aria-describedby="{{ id_prefix }}-price-desc"
+      data-thumb="lo"
+      disabled
+    >
+    <input
+      type="range"
+      class="price-range__input"
+      min="0"
+      max="200"
+      step="1"
+      value="200"
+      aria-label="{{ 'collections.filters.price_max' | t }}"
+      aria-describedby="{{ id_prefix }}-price-desc"
+      data-thumb="hi"
+      disabled
+    >
+  </div>
+  <div class="price-range__labels tabular" aria-hidden="true">
+    <span class="price-range__tag" data-tag="lo">{{ min_value | default: 0 | money_without_trailing_zeros }}</span>
+    <span class="price-range__tag" data-tag="hi">{{ max_value | default: range_max | money_without_trailing_zeros }}</span>
+    <span class="price-range__tag price-range__tag--merged" data-tag="both" hidden></span>
+  </div>
+  <input type="hidden" name="{{ filter.min_value.param_name }}" value="{% if min_value %}{{ min_value | money_without_currency | remove: ',' }}{% endif %}" data-field="gte" disabled>
+  <input type="hidden" name="{{ filter.max_value.param_name }}" value="{% if max_value %}{{ max_value | money_without_currency | remove: ',' }}{% endif %}" data-field="lte" disabled>
+  <noscript>
+    <div class="price-range__fallback">
+      <label>
+        <span>{{ 'collections.filters.from' | t }}</span>
+        <input class="input" type="number" min="0" step="0.5" name="{{ filter.min_value.param_name }}" value="{% if min_value %}{{ min_value | money_without_currency | remove: ',' }}{% endif %}" placeholder="0">
+      </label>
+      <label>
+        <span>{{ 'collections.filters.to' | t }}</span>
+        <input class="input" type="number" min="0" step="0.5" name="{{ filter.max_value.param_name }}" value="{% if max_value %}{{ max_value | money_without_currency | remove: ',' }}{% endif %}" placeholder="{{ range_max | money_without_currency | remove: ',' }}">
+      </label>
+    </div>
+  </noscript>
+</price-range>

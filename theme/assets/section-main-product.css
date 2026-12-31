@@ -1,0 +1,322 @@
+/* Product page: the pot on its plates (photos, then the turnable 3D model), and the
+   studio card beside it: name, glaze tiles, the piece's specs and its scale drawing. */
+.product {
+  display: grid;
+  gap: var(--space-5) var(--gutter);
+}
+.product__media,
+.product__info {
+  min-width: 0;
+}
+
+/* Plates: a swipeable strip on phones, a stack with a lead plate on wider screens. */
+.product__plates {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 84%;
+  gap: var(--space-2);
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0 var(--gutter);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+.product__plates::-webkit-scrollbar {
+  display: none;
+}
+.product__plates:has(> :only-child) {
+  grid-auto-columns: 100%;
+}
+.product__plate-item {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.product__plate {
+  margin: 0;
+}
+.product__media-hint {
+  margin-top: var(--space-2);
+}
+@media (min-width: 750px) {
+  .product__plates {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .product__plate-item:first-child,
+  .product__plate-item--model {
+    grid-column: 1 / -1;
+  }
+  .product__media-hint {
+    display: none;
+  }
+}
+
+/* 3D: the poster stays as the first paint; the button swaps in Shopify's model viewer. */
+.product__turn {
+  position: absolute;
+  inset: auto auto var(--space-3) var(--space-3);
+  gap: 0.45rem;
+  background: var(--color-bg);
+}
+.product__turn:hover {
+  background: var(--color-surface);
+}
+.product__plate model-viewer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  --poster-color: transparent;
+}
+.product__plate.is-live > img {
+  visibility: hidden;
+}
+.product__xr {
+  margin-top: var(--space-3);
+  gap: 0.5rem;
+}
+.product__xr[data-shopify-xr-hidden] {
+  display: none;
+}
+
+/* The studio card. */
+.product__info {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.product__info > .breadcrumbs {
+  margin-bottom: calc(var(--space-2) * -1);
+}
+.product__title-block {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: var(--space-1) var(--space-3);
+}
+.product__title {
+  grid-column: 1;
+  font-size: var(--h1);
+}
+.product__kind {
+  grid-column: 1;
+  color: var(--color-muted);
+}
+.product__stamp {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.price--large {
+  font-size: var(--text-lg);
+}
+.product__subhead {
+  margin-bottom: var(--space-3);
+  font-size: var(--h4);
+}
+
+/* Variant picker. Glazes are chosen by their test tiles; other options are plain rows. */
+.variants__groups {
+  display: grid;
+  gap: var(--space-4);
+}
+.variants__group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.variants__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 500;
+}
+.variants__current {
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.variants__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2);
+}
+.variants__group--glaze .variants__options {
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+}
+.variants__option {
+  display: grid;
+  gap: 0.1rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgb(var(--color-text-rgb) / 0.28);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out);
+}
+.variants__option:hover {
+  border-color: var(--color-text);
+}
+.variants__option--glaze {
+  justify-items: start;
+  padding: 0.6rem 0.65rem 0.55rem;
+}
+.tile--large {
+  width: 2rem;
+  height: 2.6rem;
+  margin-bottom: 0.35rem;
+}
+.variants__name {
+  font-weight: 500;
+  line-height: 1.25;
+}
+.variants__meta {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+input:checked + .variants__option {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+input:focus-visible + .variants__option {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.variants__option.is-unavailable .variants__name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--color-muted);
+}
+.variants__note {
+  max-width: 36rem;
+  margin-top: calc(var(--space-2) * -1);
+  color: var(--color-muted);
+}
+
+/* Buy row. */
+.product__buy-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.product__add {
+  flex: 1;
+}
+.product__stock {
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+}
+.product__stock:empty {
+  display: none;
+}
+
+/* Specs: a firing card, label and value. */
+.specs {
+  display: grid;
+  margin: 0;
+}
+.specs__row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 34%) 1fr;
+  gap: var(--space-3);
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--color-rule);
+  font-size: var(--text-sm);
+}
+.specs__row:last-child {
+  border-bottom: 1px solid var(--color-rule);
+}
+.specs__row dt {
+  color: var(--color-muted);
+}
+.specs__row dd {
+  margin: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.product__description {
+  max-width: 38rem;
+}
+
+.product__tab {
+  border-top: 1px solid var(--color-rule);
+}
+.product__tab:last-of-type {
+  border-bottom: 1px solid var(--color-rule);
+}
+.product__tab summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-block: var(--space-3);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.product__tab summary::-webkit-details-marker {
+  display: none;
+}
+.product__tab summary .icon {
+  transition: rotate 200ms var(--ease-out);
+}
+.product__tab[open] summary .icon {
+  rotate: 45deg;
+}
+.product__tab .prose {
+  padding-bottom: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 990px) {
+  .product {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+  .product__info {
+    padding-top: var(--space-2);
+  }
+}
+
+/* Sticky add bar, phones and tablets only. */
+.sticky-add {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--gutter) max(var(--space-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-bg);
+  transform: translateY(110%);
+  transition: transform 300ms var(--ease-out);
+}
+.sticky-add.is-visible {
+  transform: none;
+}
+.sticky-add__text {
+  min-width: 0;
+}
+.sticky-add__title {
+  font-family: var(--font-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 990px) {
+  .sticky-add {
+    display: none;
+  }
+}

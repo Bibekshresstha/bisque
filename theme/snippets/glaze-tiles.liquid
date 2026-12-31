@@ -1,0 +1,25 @@
+{%- doc -%}
+  The product's glazes as small test tiles: each glaze over bare clay, thinning at the top
+  edge to its break colour. Colours come from the glaze metaobjects.
+
+  @param {object} product - the product
+  @param {string} [label] - accessible label for the list
+{%- enddoc -%}
+{%- liquid
+  assign glaze_option = product.options_with_values | where: 'name', 'Glaze' | first
+-%}
+{%- if glaze_option -%}
+  <ul class="tiles" role="list" aria-label="{{ label | default: glaze_option.name | escape }}">
+    {%- for value in glaze_option.values -%}
+      {%- liquid
+        assign glaze_handle = value.name | handle
+        assign glaze = shop.metaobjects.glaze[glaze_handle]
+        assign swatch = glaze.swatch.value | default: '#c9ab8b'
+        assign glaze_break = glaze.pbr.value.break | default: swatch
+      -%}
+      <li class="tile" style="--glaze: {{ swatch }}; --break: {{ glaze_break }};" title="{{ value.name | escape }}">
+        <span class="visually-hidden">{{ value.name }}</span>
+      </li>
+    {%- endfor -%}
+  </ul>
+{%- endif -%}

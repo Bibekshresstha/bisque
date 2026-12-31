@@ -1,0 +1,67 @@
+<link rel="stylesheet" href="{{ 'section-cart.css' | asset_url }}" media="print" onload="this.media='all'">
+<noscript>{{ 'section-cart.css' | asset_url | stylesheet_tag }}</noscript>
+<dialog class="drawer drawer--right cart-drawer color-{{ section.settings.color_scheme }}" id="CartDrawer" aria-labelledby="CartDrawerTitle">
+  <div class="drawer__head">
+    <h2 class="drawer__title" id="CartDrawerTitle">{{ 'cart.general.title' | t }}</h2>
+    <button type="button" class="icon-button" data-close-dialog>
+      {% render 'icon', name: 'close' %}
+      <span class="visually-hidden">{{ 'general.close' | t }}</span>
+    </button>
+  </div>
+  <cart-items data-module="{{ 'cart-items.js' | asset_url }}" class="cart-drawer__inner" data-cart-section="cart-drawer">
+    {% render 'free-shipping' %}
+    <div class="drawer__body" data-cart-part="body">
+      {%- if cart.item_count > 0 -%}
+        {% render 'cart-lines', id_prefix: 'Drawer' %}
+      {%- else -%}
+        <div class="cart-empty">
+          <p class="h4">{{ 'cart.general.empty' | t }}</p>
+          <p class="muted">{{ 'cart.general.empty_hint' | t }}</p>
+          {%- if section.settings.empty_collection != blank -%}
+            <a href="{{ section.settings.empty_collection.url }}" class="button button--secondary">{{ 'cart.general.continue' | t }}</a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+    <div class="drawer__foot" data-cart-part="foot"{% if cart.item_count == 0 %} hidden{% endif %}>
+      {%- if settings.cart_gift_note -%}
+        <details class="gift-note"{% if cart.note != blank %} open{% endif %}>
+          <summary>{{ 'cart.note.toggle' | t }}</summary>
+          <cart-note class="gift-note__field">
+            <label for="DrawerNote" class="visually-hidden">{{ 'cart.note.label' | t }}</label>
+            <textarea id="DrawerNote" class="textarea" name="note" maxlength="300" placeholder="{{ 'cart.note.placeholder' | t }}">{{ cart.note }}</textarea>
+            <p class="text-xs muted" data-note-status data-saved="{{ 'cart.note.saved' | t }}" aria-live="polite"></p>
+          </cart-note>
+        </details>
+      {%- endif -%}
+      <div class="cart-total">
+        <span>{{ 'cart.general.subtotal' | t }}</span>
+        <span class="price">{{ cart.total_price | money_with_currency }}</span>
+      </div>
+      <p class="text-xs muted">{{ 'cart.general.taxes' | t }}</p>
+      <form action="{{ routes.cart_url }}" method="post" class="cart-drawer__actions">
+        <button type="submit" name="checkout" class="button button--full">{{ 'cart.general.checkout' | t }}</button>
+        <a href="{{ routes.cart_url }}" class="link link--quiet text-sm">{{ 'cart.general.view_cart' | t }}</a>
+      </form>
+    </div>
+  </cart-items>
+</dialog>
+
+{% schema %}
+{
+  "name": "t:sections.cart_drawer.name",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.cart_drawer.settings.color_scheme.label",
+      "default": "scheme-2"
+    },
+    {
+      "type": "collection",
+      "id": "empty_collection",
+      "label": "t:sections.cart_drawer.settings.empty_collection.label"
+    }
+  ]
+}
+{% endschema %}

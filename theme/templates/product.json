@@ -1,0 +1,79 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "title": {
+          "type": "title",
+          "settings": {}
+        },
+        "price": {
+          "type": "price",
+          "settings": {}
+        },
+        "variant_picker": {
+          "type": "variant_picker",
+          "settings": {}
+        },
+        "buy_buttons": {
+          "type": "buy_buttons",
+          "settings": {}
+        },
+        "description": {
+          "type": "description",
+          "settings": {}
+        },
+        "details": {
+          "type": "details",
+          "settings": {
+            "heading": "The piece",
+            "class_heading": "The class"
+          }
+        },
+        "drawing": {
+          "type": "drawing",
+          "settings": {
+            "heading": "Drawn to scale"
+          }
+        },
+        "care": {
+          "type": "collapsible",
+          "settings": {
+            "heading": "Care",
+            "content": "<p>Wash by hand or on the top rack where the piece says it is dishwasher safe. Let it come to room temperature before it meets hot water or a warm oven, and never put a cold pot on a hot ring.</p>"
+          }
+        },
+        "shipping": {
+          "type": "collapsible",
+          "settings": {
+            "heading": "Shipping and returns",
+            "content": "<p>Every pot is wrapped in paper and double-boxed, and ships within three working days. If something arrives broken, send a photo within 14 days and we replace it or refund you.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "title",
+        "price",
+        "variant_picker",
+        "buy_buttons",
+        "description",
+        "details",
+        "drawing",
+        "care",
+        "shipping"
+      ],
+      "settings": {}
+    },
+    "related": {
+      "type": "product-recommendations",
+      "settings": {
+        "intent": "related",
+        "heading": "From the same shelves"
+      }
+    }
+  },
+  "order": [
+    "main",
+    "related"
+  ]
+}

@@ -1,0 +1,240 @@
+{{ 'section-collection.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign per_page = section.settings.products_per_page
+  assign view = section.settings.default_view
+  assign active_count = 0
+  for filter in collection.filters
+    if filter.type == 'price_range'
+      if filter.min_value.value or filter.max_value.value
+        assign active_count = active_count | plus: 1
+      endif
+    else
+      assign active_count = active_count | plus: filter.active_values.size
+    endif
+  endfor
+-%}
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width">
+    <header class="section-head collection-head">
+      <p class="section-head__meta">
+        {{- 'collections.general.count' | t: count: collection.all_products_count -}}
+      </p>
+      <div>
+        <h1 class="section-head__title">{{ collection.title }}</h1>
+        {%- if section.settings.show_description and collection.description != blank -%}
+          <div class="section-head__intro">{{ collection.description }}</div>
+        {%- endif -%}
+      </div>
+    </header>
+
+    <div class="collection" data-collection>
+      {%- if section.settings.enable_filtering and collection.filters.size > 0 -%}
+        <dialog class="drawer collection__filters-drawer" id="FiltersDrawer-{{ section.id }}" aria-labelledby="FiltersTitle-{{ section.id }}">
+          <div class="drawer__head">
+            <h2 class="drawer__title" id="FiltersTitle-{{ section.id }}">{{ 'collections.filters.title' | t }}</h2>
+            <button type="button" class="icon-button" data-close-dialog>
+              {% render 'icon', name: 'close' %}
+              <span class="visually-hidden">{{ 'general.close' | t }}</span>
+            </button>
+          </div>
+          <div class="drawer__body" data-filters-slot></div>
+          <div class="drawer__foot" data-facets-part="drawer-foot">
+            <button type="button" class="button button--full" data-close-dialog>
+              {{- 'collections.filters.show_results' | t: count: collection.products_count -}}
+            </button>
+          </div>
+        </dialog>
+        <aside class="collection__sidebar" aria-label="{{ 'collections.filters.title' | t }}" data-filters-home>
+          {% render 'facets', results: collection, section_id: section.id %}
+        </aside>
+      {%- endif -%}
+
+      <div class="collection__main">
+        <div class="toolbar" data-facets-part="toolbar">
+          {%- if section.settings.enable_filtering and collection.filters.size > 0 -%}
+            <button type="button" class="button button--secondary button--small toolbar__filter" data-open-dialog="FiltersDrawer-{{ section.id }}" aria-haspopup="dialog">
+              {% render 'icon', name: 'filter' %}
+              {{ 'collections.filters.title' | t }}
+              {%- if active_count > 0 %} <span class="tabular">({{ active_count }})</span>{% endif -%}
+            </button>
+          {%- endif -%}
+          <p class="toolbar__count" role="status">{{ 'collections.general.showing' | t: count: collection.products_count }}</p>
+          {%- if section.settings.enable_sorting -%}
+            <div class="toolbar__sort">
+              <label for="SortBy-{{ section.id }}" class="text-sm muted">{{ 'collections.sorting.label' | t }}</label>
+              <select id="SortBy-{{ section.id }}" name="sort_by" class="select toolbar__select" form="FacetsForm-{{ section.id }}" data-sort>
+                {%- for option in collection.sort_options -%}
+                  <option value="{{ option.value }}"{% if option.value == collection.sort_by %} selected{% endif %}>{{ option.name }}</option>
+                {%- endfor -%}
+              </select>
+            </div>
+          {%- endif -%}
+          <div class="toolbar__view" role="group" aria-label="{{ 'collections.view.label' | t }}">
+            <button type="button" class="icon-button" data-view="grid" aria-pressed="{% if view == 'grid' %}true{% else %}false{% endif %}">
+              {% render 'icon', name: 'grid' %}<span class="visually-hidden">{{ 'collections.view.grid' | t }}</span>
+            </button>
+            <button type="button" class="icon-button" data-view="list" aria-pressed="{% if view == 'list' %}true{% else %}false{% endif %}">
+              {% render 'icon', name: 'list' %}<span class="visually-hidden">{{ 'collections.view.list' | t }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="active-filters" data-facets-part="chips">
+          {%- if active_count > 0 -%}
+            <ul class="chips" role="list" aria-label="{{ 'collections.filters.active' | t }}">
+              {%- for filter in collection.filters -%}
+                {%- if filter.type == 'price_range' -%}
+                  {%- if filter.min_value.value or filter.max_value.value -%}
+                    <li>
+                      <a href="{{ filter.url_to_remove }}" class="chip" data-facet-link>
+                        {{- filter.min_value.value | default: 0 | money_without_trailing_zeros }}–{{ filter.max_value.value | default: filter.range_max | money_without_trailing_zeros -}}
+                        {% render 'icon', name: 'close' %}
+                        <span class="visually-hidden">{{ 'collections.filters.remove' | t: filter: filter.label }}</span>
+                      </a>
+                    </li>
+                  {%- endif -%}
+                {%- else -%}
+                  {%- for value in filter.active_values -%}
+                    <li>
+                      <a href="{{ value.url_to_remove }}" class="chip" data-facet-link>
+                        {{ value.label }}
+                        {% render 'icon', name: 'close' %}
+                        <span class="visually-hidden">{{ 'collections.filters.remove' | t: filter: filter.label }}</span>
+                      </a>
+                    </li>
+                  {%- endfor -%}
+                {%- endif -%}
+              {%- endfor -%}
+              <li><a href="{{ collection.url }}{% if collection.sort_by != 'manual' and collection.sort_by != blank %}?sort_by={{ collection.sort_by }}{% endif %}" class="link text-sm" data-facet-link>{{ 'collections.filters.clear_all' | t }}</a></li>
+            </ul>
+          {%- endif -%}
+        </div>
+
+        {%- paginate collection.products by per_page -%}
+          <div data-facets-part="results">
+            {%- if collection.products.size > 0 -%}
+              <ul class="grid collection__grid{% if view == 'list' %} is-list{% endif %}" role="list" data-product-grid style="--cols: {{ section.settings.columns }}; --cols-tablet: 2; --cols-mobile: 2">
+                {%- for product in collection.products -%}
+                  <li>
+                    {%- liquid
+                      assign eager = false
+                      if forloop.index <= 2
+                        assign eager = true
+                      endif
+                    -%}
+                    {% render 'product-card', form_prefix: section.id, product: product, quick_add: section.settings.quick_add, eager: eager, priority: forloop.first, sizes: '(min-width: 1100px) 24vw, (min-width: 750px) 34vw, 46vw', heading_tag: 'h2' %}
+                  </li>
+                {%- endfor -%}
+              </ul>
+            {%- else -%}
+              <div class="collection__empty">
+                <p class="h4">{{ 'collections.general.no_matches' | t }}</p>
+                <a href="{{ collection.url }}" class="link" data-facet-link>{{ 'collections.filters.clear_all' | t }}</a>
+              </div>
+            {%- endif -%}
+            {% render 'pagination', paginate: paginate %}
+          </div>
+        {%- endpaginate -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_collection.name",
+  "tag": "section",
+  "class": "section-main-collection",
+  "settings": [
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "min": 8,
+      "max": 36,
+      "step": 4,
+      "label": "t:sections.main_collection.settings.products_per_page.label",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "columns",
+      "min": 2,
+      "max": 4,
+      "step": 1,
+      "label": "t:sections.main_collection.settings.columns.label",
+      "default": 3
+    },
+    {
+      "type": "select",
+      "id": "default_view",
+      "label": "t:sections.main_collection.settings.default_view.label",
+      "options": [
+        {
+          "value": "grid",
+          "label": "t:sections.main_collection.settings.default_view.options__1.label"
+        },
+        {
+          "value": "list",
+          "label": "t:sections.main_collection.settings.default_view.options__2.label"
+        }
+      ],
+      "default": "grid"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "t:sections.main_collection.settings.show_description.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_filtering",
+      "label": "t:sections.main_collection.settings.enable_filtering.label",
+      "info": "t:sections.main_collection.settings.enable_filtering.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sorting",
+      "label": "t:sections.main_collection.settings.enable_sorting.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "quick_add",
+      "label": "t:sections.main_collection.settings.quick_add.label",
+      "default": true
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.main_collection.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.main_collection.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_collection.settings.padding_top.label",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.main_collection.settings.padding_bottom.label",
+      "default": 96
+    }
+  ]
+}
+{% endschema %}

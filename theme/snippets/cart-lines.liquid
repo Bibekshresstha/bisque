@@ -1,0 +1,62 @@
+{%- doc -%}
+  The cart's line items with quantity steppers. Used by the cart drawer and cart page.
+
+  @param {string} id_prefix - unique prefix for input ids (drawer or page)
+{%- enddoc -%}
+<ul class="cart-lines" role="list" data-cart-part="lines">
+  {%- for item in cart.items -%}
+    {%- liquid
+      assign line = forloop.index
+      assign input_id = id_prefix | append: '-qty-' | append: line
+    -%}
+    <li class="cart-line">
+      <a href="{{ item.url }}" class="cart-line__media media" tabindex="-1" aria-hidden="true">
+        {%- if item.image -%}
+          {{ item.image | image_url: width: 240 | image_tag: sizes: '6rem', widths: '120, 180, 240', loading: 'lazy', alt: '' }}
+        {%- endif -%}
+      </a>
+      <div class="cart-line__info">
+        <a href="{{ item.url }}" class="cart-line__title">{{ item.product.title }}</a>
+        {%- for option in item.options_with_values -%}
+          {%- assign product_option = item.product.options_by_name[option.name] -%}
+          {%- if product_option.values.size > 1 -%}
+            <p class="cart-line__meta">{{ option.value }}</p>
+          {%- endif -%}
+        {%- endfor -%}
+        {%- for property in item.properties -%}
+          {%- assign first_char = property.first | slice: 0 -%}
+          {%- if property.last != blank and first_char != '_' -%}
+            <p class="cart-line__meta">{{ property.first }}: {{ property.last }}</p>
+          {%- endif -%}
+        {%- endfor -%}
+        <div class="cart-line__controls">
+          <div class="quantity">
+            <button type="button" data-step="-1" id="{{ input_id }}-minus">
+              {% render 'icon', name: 'minus' %}
+              <span class="visually-hidden">{{ 'cart.line.decrease' | t: title: item.product.title }}</span>
+            </button>
+            <label class="visually-hidden" for="{{ input_id }}">{{ 'cart.line.quantity' | t: title: item.product.title }}</label>
+            <input
+              id="{{ input_id }}"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="99"
+              value="{{ item.quantity }}"
+              data-line-quantity="{{ line }}"
+            >
+            <button type="button" data-step="1" id="{{ input_id }}-plus">
+              {% render 'icon', name: 'plus' %}
+              <span class="visually-hidden">{{ 'cart.line.increase' | t: title: item.product.title }}</span>
+            </button>
+          </div>
+          <a href="{{ item.url_to_remove }}" class="link link--quiet text-sm" data-remove-line="{{ line }}">
+            {{- 'cart.line.remove' | t -}}
+            <span class="visually-hidden">: {{ item.product.title }}</span>
+          </a>
+        </div>
+      </div>
+      <p class="cart-line__price price">{{ item.final_line_price | money }}</p>
+    </li>
+  {%- endfor -%}
+</ul>

@@ -1,0 +1,6 @@
+{%- doc -%}
+  Inline padding variables from a section's padding_top / padding_bottom range settings.
+
+  @param {object} settings - the section's settings
+{%- enddoc -%}
+--pad-top: {{ settings.padding_top | default: 0 }}px; --pad-bottom: {{ settings.padding_bottom | default: 0 }}px;

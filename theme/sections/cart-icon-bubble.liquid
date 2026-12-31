@@ -1,0 +1,12 @@
+{%- comment -%}
+  Rendered only through the Section Rendering API (sections=cart-icon-bubble), so cart
+  changes can refresh the header count without re-rendering the header.
+{%- endcomment -%}
+<div data-cart-section="cart-icon-bubble">{% render 'cart-count' %}</div>
+
+{% schema %}
+{
+  "name": "t:sections.cart_icon_bubble.name",
+  "settings": []
+}
+{% endschema %}

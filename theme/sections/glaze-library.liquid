@@ -1,0 +1,196 @@
+{{ 'section-glaze-library.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign product = section.settings.product
+  assign profile = product.metafields.bisque.profile.value
+  assign glazes = shop.metaobjects.glaze.values
+  assign group = 'Glaze-' | append: section.id
+-%}
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width">
+    <div class="section-head">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="section-head__title">{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      {%- if section.settings.intro != blank -%}
+        <div class="section-head__intro">{{ section.settings.intro }}</div>
+      {%- endif -%}
+    </div>
+
+    {%- if glazes.size > 0 -%}
+      <div class="glazes">
+        {%- comment -%}
+          One picture per glaze (a piece we make in it), shown by CSS for the checked radio, so the
+          picker works without JavaScript. With motion and WebGL, the section's pot turns on the
+          plate instead and a new glaze climbs it from the foot.
+        {%- endcomment -%}
+        <pot-scene
+          class="glazes__plate media"
+          {% if settings.show_3d %}data-module="{{ 'bisque-scenes.js' | asset_url }}"{% endif %}
+          data-scene-src="{{ 'scene-glaze.js' | asset_url }}"
+        >
+          {%- for glaze in glazes -%}
+            {%- liquid
+              assign glaze_name = glaze.name.value
+              assign shown = nil
+              for variant in product.variants
+                if variant.options contains glaze_name and variant.featured_image
+                  assign shown = variant.featured_image
+                  break
+                endif
+              endfor
+              unless shown
+                for candidate in collections.all.products
+                  for variant in candidate.variants
+                    if variant.options contains glaze_name and variant.featured_image
+                      assign shown = variant.featured_image
+                      break
+                    endif
+                  endfor
+                  if shown
+                    break
+                  endif
+                endfor
+              endunless
+            -%}
+            {%- if shown -%}
+              {{ shown | image_url: width: 960 | image_tag: sizes: '(min-width: 990px) 40vw, 100vw', widths: '480, 720, 960', loading: 'lazy', alt: shown.alt, class: 'glazes__poster' }}
+            {%- else -%}
+              {{ 'product-1' | placeholder_svg_tag: 'glazes__poster placeholder' }}
+            {%- endif -%}
+          {%- endfor -%}
+          <script type="application/json" data-scene-data>{"form": {{ profile | json }}, "glazes": { {%- for glaze in glazes -%}{{ glaze.system.handle | json }}: {"pbr": {{ glaze.pbr.value | json }} }{%- unless forloop.last -%}, {% endunless -%}{%- endfor -%} } }</script>
+        </pot-scene>
+
+        <div class="glazes__panel">
+          <fieldset class="glazes__picker">
+            <legend class="glazes__legend">{{ section.settings.legend }}</legend>
+            {%- liquid
+              # Two even rows when there are more than four glazes (six glazes: three and three).
+              assign glaze_cols = glazes.size
+              if glazes.size > 4
+                assign glaze_cols = glazes.size | plus: 1 | divided_by: 2 | floor | at_most: 5
+              endif
+            -%}
+            <div class="glazes__options" style="--glaze-cols: {{ glaze_cols }}">
+              {%- for glaze in glazes -%}
+                {%- assign input_id = group | append: '-' | append: glaze.system.handle -%}
+                <div class="glazes__option">
+                  <input
+                    class="glazes__input"
+                    type="radio"
+                    id="{{ input_id }}"
+                    name="{{ group }}"
+                    value="{{ glaze.system.handle }}"
+                    aria-describedby="{{ input_id }}-about"
+                    data-glaze
+                    {% if forloop.first %}
+                      checked
+                    {% endif %}
+                  >
+                  <label class="glazes__label" for="{{ input_id }}">
+                    <span class="tile tile--large" style="--glaze: {{ glaze.swatch.value }}; --break: {{ glaze.pbr.value.break | default: glaze.swatch.value }};"></span>
+                    <span class="glazes__name">{{ glaze.name.value }}</span>
+                  </label>
+                </div>
+              {%- endfor -%}
+            </div>
+          </fieldset>
+
+          <div class="glazes__details">
+            {%- for glaze in glazes -%}
+              {%- assign input_id = group | append: '-' | append: glaze.system.handle -%}
+              <div class="glazes__detail" id="{{ input_id }}-about">
+                <h3 class="glazes__title">{{ glaze.name.value }}</h3>
+                <p class="glazes__facts">
+                  <span>{{ glaze.finish.value }}</span>
+                  <span>{{ glaze.cone.value }}</span>
+                </p>
+                <p class="glazes__description">{{ glaze.description.value }}</p>
+                {%- if section.settings.show_link -%}
+                  <a class="glazes__link link" href="{{ routes.all_products_collection_url }}?filter.v.option.glaze={{ glaze.name.value | url_encode }}">
+                    {{- 'sections.glaze_library.shop_glaze' | t: glaze: glaze.name.value -}}
+                  </a>
+                {%- endif -%}
+              </div>
+            {%- endfor -%}
+          </div>
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.glaze_library.name",
+  "tag": "section",
+  "class": "section-glaze-library",
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:sections.glaze_library.settings.heading.label",
+      "default": "Six glazes, all fired to cone 6"
+    },
+    {
+      "type": "richtext",
+      "id": "intro",
+      "label": "t:sections.glaze_library.settings.intro.label",
+      "default": "<p>Pick one to see it on a pot.</p>"
+    },
+    {
+      "type": "text",
+      "id": "legend",
+      "label": "t:sections.glaze_library.settings.legend.label",
+      "default": "Glaze"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "t:sections.glaze_library.settings.product.label",
+      "info": "t:sections.glaze_library.settings.product.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_link",
+      "label": "t:sections.glaze_library.settings.show_link.label",
+      "default": true
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.glaze_library.settings.color_scheme.label",
+      "default": "scheme-3"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.glaze_library.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.glaze_library.settings.padding_top.label",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.glaze_library.settings.padding_bottom.label",
+      "default": 80
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.glaze_library.presets.name"
+    }
+  ]
+}
+{% endschema %}

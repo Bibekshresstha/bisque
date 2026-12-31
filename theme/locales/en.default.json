@@ -1,0 +1,291 @@
+{
+  "general": {
+    "meta": {
+      "page": "Page {{ page }}"
+    },
+    "close": "Close",
+    "header": {
+      "menu": "Menu",
+      "primary_nav": "Main"
+    },
+    "search": {
+      "open": "Search the shop",
+      "title": "Search",
+      "placeholder": "Search pots, glazes or classes",
+      "no_results": "Nothing matches “{{ terms }}”. Try a kind of pot, such as vase, or a glaze, such as celadon.",
+      "suggestions": "Suggestions",
+      "pages": "Pages and journal",
+      "products": "Pots and classes",
+      "see_all": "See every result for “{{ terms }}”",
+      "submit": "Search"
+    },
+    "cart": {
+      "title": "Cart",
+      "count": {
+        "zero": "Your cart is empty",
+        "one": "1 item in your cart",
+        "other": "{{ count }} items in your cart"
+      }
+    },
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{ number }}"
+    },
+    "breadcrumbs": {
+      "label": "Breadcrumb",
+      "home": "Home"
+    },
+    "units": {
+      "cm": "cm",
+      "in": "in",
+      "ml": "ml",
+      "floz": "fl oz"
+    }
+  },
+  "accessibility": {
+    "skip_to_content": "Skip to content"
+  },
+  "newsletter": {
+    "label": "Email address",
+    "button": "Subscribe",
+    "success": "Thank you. The next letter goes out when the kiln opens.",
+    "error": "Enter a full email address, with an @ and a domain.",
+    "note": "No spam, no sharing. Unsubscribe from any letter."
+  },
+  "products": {
+    "price": {
+      "from": "From",
+      "regular": "Regular price",
+      "sale": "Sale price"
+    },
+    "product": {
+      "add_to_cart": "Add to cart",
+      "added": "Added to your cart",
+      "sold_out": "Sold out",
+      "unavailable": "Unavailable",
+      "quantity": "Quantity",
+      "in_stock": "In stock, ships in 3 working days",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "low_stock": "Only {{ count }} left from this firing",
+      "only_one": "One of a kind, there is only this one",
+      "sold_out_note": "Sold out. The next firing is usually two to three weeks away.",
+      "seats_left": {
+        "one": "1 seat left",
+        "other": "{{ count }} seats left"
+      },
+      "class_full": "Class full",
+      "class_full_note": "This date is full",
+      "book_seat": "Book a seat",
+      "class_with": "Wheel class with {{ maker }}",
+      "thrown_by": "{{ kind }}, thrown by {{ maker }}",
+      "sold": "Sold",
+      "view_3d": "Turn it in 3D",
+      "view_in_space": "See it in your space",
+      "media_count": {
+        "one": "1 picture",
+        "other": "{{ count }} pictures and views"
+      }
+    },
+    "card": {
+      "class_line": "{{ length }}, up to {{ seats }} people",
+      "glazes": "Glazes for {{ title }}",
+      "kind_height": "{{ kind }}, {{ height }} tall",
+      "kind_sizes": {
+        "one": "{{ kind }}, one size",
+        "other": "{{ kind }}, {{ count }} sizes"
+      }
+    },
+    "drawing": {
+      "bar_cm": "The scale bar is 10 cm long, marked at 5.",
+      "bar_in": "The scale bar is 4 inches long, marked at 2.",
+      "caption": "Drawn to scale beside our everyday mug, which is {{ mug }} tall. {{ bar }}"
+    },
+    "specs": {
+      "height": "Height",
+      "width": "Width",
+      "capacity": "Holds",
+      "clay_body": "Clay",
+      "firing": "Firing",
+      "firing_value": "{{ cone }}, fired twice",
+      "use": "Use",
+      "food_safe": "Food safe",
+      "dishwasher_safe": "dishwasher safe",
+      "microwave_safe": "microwave safe",
+      "not_food_safe": "Not for food or drink",
+      "batch": "Batch",
+      "length": "Length",
+      "level": "Level",
+      "seats": "Group",
+      "seats_value": {
+        "one": "1 person",
+        "other": "Up to {{ count }} people"
+      }
+    }
+  },
+  "cart": {
+    "general": {
+      "title": "Your cart",
+      "empty": "Your cart is empty",
+      "empty_hint": "A good place to start is the everyday mug, in any of four glazes.",
+      "continue": "Browse the pots",
+      "subtotal": "Subtotal",
+      "taxes": "Taxes and shipping are worked out at checkout.",
+      "checkout": "Check out",
+      "view_cart": "View cart",
+      "summary": "Order summary",
+      "error": "That change did not go through. Refresh the page and try again."
+    },
+    "note": {
+      "toggle": "Add a gift note",
+      "label": "Gift note",
+      "placeholder": "We'll handwrite it on a card in the box.",
+      "saved": "Note saved"
+    },
+    "line": {
+      "quantity": "Quantity of {{ title }}",
+      "increase": "One more {{ title }}",
+      "decrease": "One fewer {{ title }}",
+      "remove": "Remove"
+    },
+    "shipping": {
+      "label": "Progress to free shipping",
+      "remaining_html": "<strong>{{ amount }}</strong> more for free shipping",
+      "reached": "Your order ships free"
+    }
+  },
+  "sections": {
+    "featured_collection": {
+      "count": {
+        "one": "1 product",
+        "other": "{{ count }} products"
+      },
+      "view_all": "Shop the collection",
+      "placeholder": "Your product"
+    },
+    "glaze_library": {
+      "shop_glaze": "Shop pieces in {{ glaze }}"
+    },
+    "workshops": {
+      "length": "Length",
+      "group": "Group",
+      "group_size": {
+        "one": "1 person",
+        "other": "Up to {{ count }} people"
+      },
+      "level": "Level",
+      "teacher": "Teacher",
+      "price": "Price",
+      "per_seat": "{{ price }} a seat",
+      "book": "Book"
+    }
+  },
+  "collections": {
+    "general": {
+      "count": {
+        "one": "1 product",
+        "other": "{{ count }} products"
+      },
+      "showing": {
+        "zero": "No products",
+        "one": "Showing 1 product",
+        "other": "Showing {{ count }} products"
+      },
+      "no_matches": "Nothing matches these filters.",
+      "collections_count": {
+        "one": "1 collection",
+        "other": "{{ count }} collections"
+      }
+    },
+    "filters": {
+      "title": "Filter",
+      "apply": "Apply filters",
+      "show_results": {
+        "zero": "No results",
+        "one": "Show 1 result",
+        "other": "Show {{ count }} results"
+      },
+      "count": {
+        "zero": "no products",
+        "one": "1 product",
+        "other": "{{ count }} products"
+      },
+      "active": "Active filters",
+      "remove": "Remove filter: {{ filter }}",
+      "clear_all": "Clear all",
+      "price_min": "Lowest price",
+      "price_max": "Highest price",
+      "price_desc": "Prices on this track run from $0 to {{ max }}.",
+      "from": "From",
+      "to": "To"
+    },
+    "sorting": {
+      "label": "Sort by"
+    },
+    "view": {
+      "label": "View",
+      "grid": "Grid view",
+      "list": "List view"
+    }
+  },
+  "blogs": {
+    "general": {
+      "view_all": "Read the journal",
+      "empty": "No posts yet.",
+      "by": "By {{ author }}",
+      "tagged": "Posts tagged {{ tag }}",
+      "all": "All posts",
+      "back": "Back to the journal",
+      "reading": "{{ minutes }} min read",
+      "count": {
+        "one": "1 post",
+        "other": "{{ count }} posts"
+      }
+    }
+  },
+  "contact": {
+    "form": {
+      "name": "Name",
+      "email": "Email",
+      "message": "Message",
+      "send": "Send message",
+      "success": "Thanks. Your message was received.",
+      "error": "Enter a full email address, with an @ and a domain."
+    }
+  },
+  "templates": {
+    "404": {
+      "title": "This page isn't on the shelf",
+      "subtext": "The link may be old, or the piece has sold. Search the shop or browse everything.",
+      "link": "Browse every pot"
+    },
+    "search": {
+      "results_count": {
+        "zero": "No results",
+        "one": "1 result",
+        "other": "{{ count }} results"
+      },
+      "title_terms": "Results for “{{ terms }}”",
+      "page": "Page"
+    }
+  },
+  "gift_cards": {
+    "issued": {
+      "title": "Your {{ value }} gift card for {{ shop }}",
+      "lead": "A gift card for {{ shop }}. Use the code at checkout, online or in the studio shop.",
+      "balance": "Left to spend",
+      "expires": "Use it by",
+      "expired": "This gift card expired on {{ date }}.",
+      "disabled": "This gift card is no longer active.",
+      "code": "Gift card code",
+      "copy": "Copy code",
+      "copied": "Code copied",
+      "qr_alt": "QR code for this gift card. Scan it in the studio shop to pay.",
+      "apple_wallet": "Add to Apple Wallet",
+      "shop_link": "Start shopping",
+      "print": "Print this gift card"
+    }
+  }
+}

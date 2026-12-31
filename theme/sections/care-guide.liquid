@@ -1,0 +1,119 @@
+{{ 'section-care-guide.css' | asset_url | stylesheet_tag }}
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width care">
+    <div class="care__head">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="care__title">{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      {%- if section.settings.intro != blank -%}
+        <div class="care__intro">{{ section.settings.intro }}</div>
+      {%- endif -%}
+      {%- if section.settings.link_label != blank and section.settings.link != blank -%}
+        <a class="care__link link" href="{{ section.settings.link }}">{{ section.settings.link_label }}</a>
+      {%- endif -%}
+    </div>
+    {%- if section.blocks.size > 0 -%}
+      <dl class="care__list">
+        {%- for block in section.blocks -%}
+          <div class="care__item" {{ block.shopify_attributes }}>
+            <dt class="care__term">{{ block.settings.title }}</dt>
+            <dd class="care__text">{{ block.settings.text }}</dd>
+          </div>
+        {%- endfor -%}
+      </dl>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.care_guide.name",
+  "tag": "section",
+  "class": "section-care-guide",
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:sections.care_guide.settings.heading.label",
+      "default": "Looking after handmade pots"
+    },
+    {
+      "type": "richtext",
+      "id": "intro",
+      "label": "t:sections.care_guide.settings.intro.label",
+      "default": "<p>Stoneware is tough. A few habits keep it that way.</p>"
+    },
+    {
+      "type": "text",
+      "id": "link_label",
+      "label": "t:sections.care_guide.settings.link_label.label",
+      "default": "Read the full care guide"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:sections.care_guide.settings.link.label"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.care_guide.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.care_guide.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.care_guide.settings.padding_top.label",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.care_guide.settings.padding_bottom.label",
+      "default": 80
+    }
+  ],
+  "blocks": [
+    {
+      "type": "care",
+      "name": "t:sections.care_guide.blocks.care.name",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "t:sections.care_guide.blocks.care.settings.title.label",
+          "default": "Dishwasher"
+        },
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "t:sections.care_guide.blocks.care.settings.text.label",
+          "default": "<p>Glazed tableware is dishwasher safe.</p>"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.care_guide.presets.name",
+      "blocks": [
+        {
+          "type": "care"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

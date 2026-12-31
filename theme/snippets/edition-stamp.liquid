@@ -1,0 +1,16 @@
+{%- doc -%}
+  The maker's stamp for a one-of-a-kind or small-batch piece, or "Sold" when nothing is left.
+  Studio-line pieces and classes get no stamp.
+
+  @param {object} product - the product
+  @param {string} [class] - extra classes
+{%- enddoc -%}
+{%- liquid
+  assign edition = product.metafields.bisque.edition.value
+  assign edition_handle = edition | handle
+-%}
+{%- if product.available == false and product.type != 'Class' -%}
+  <span class="stamp stamp--sold{% if class %} {{ class }}{% endif %}">{{ 'products.product.sold' | t }}</span>
+{%- elsif edition_handle == 'one-of-a-kind' or edition_handle == 'small-batch' -%}
+  <span class="stamp stamp--{{ edition_handle }}{% if class %} {{ class }}{% endif %}">{{ edition }}</span>
+{%- endif -%}

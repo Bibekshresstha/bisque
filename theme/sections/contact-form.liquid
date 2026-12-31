@@ -1,0 +1,71 @@
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width page-body">
+    {%- form 'contact', id: 'ContactForm', class: 'contact-form' -%}
+      {%- if form.posted_successfully? -%}
+        <p class="form-message" role="status">{{ 'contact.form.success' | t }}</p>
+      {%- elsif form.errors -%}
+        <p class="form-message form-message--error" role="alert">{{ 'contact.form.error' | t }}</p>
+      {%- endif -%}
+      <div class="contact-form__grid">
+        <div class="field">
+          <label class="field__label" for="ContactName">{{ 'contact.form.name' | t }}</label>
+          <input class="input" id="ContactName" type="text" name="contact[name]" autocomplete="name">
+        </div>
+        <div class="field">
+          <label class="field__label" for="ContactEmail">{{ 'contact.form.email' | t }} <span aria-hidden="true">*</span></label>
+          <input class="input" id="ContactEmail" type="email" name="contact[email]" autocomplete="email" required aria-required="true">
+        </div>
+        <div class="field contact-form__wide">
+          <label class="field__label" for="ContactBody">{{ 'contact.form.message' | t }}</label>
+          <textarea class="textarea" id="ContactBody" name="contact[body]" rows="6"></textarea>
+        </div>
+      </div>
+      <button type="submit" class="button">{{ 'contact.form.send' | t }}</button>
+    {%- endform -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.contact_form.name",
+  "tag": "section",
+  "class": "section-contact-form",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.contact_form.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.contact_form.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.contact_form.settings.padding_top.label",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.contact_form.settings.padding_bottom.label",
+      "default": 96
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.contact_form.presets.name"
+    }
+  ]
+}
+{% endschema %}

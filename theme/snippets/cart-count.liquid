@@ -1,0 +1,9 @@
+{%- doc -%}
+  The cart count bubble in the header. Re-rendered through the cart-icon-bubble section.
+{%- enddoc -%}
+<span data-cart-part="count">
+  {%- if cart.item_count > 0 -%}
+    <span class="cart-count" aria-hidden="true">{{ cart.item_count | at_most: 99 }}</span>
+  {%- endif -%}
+  <span class="visually-hidden">{{ 'general.cart.count' | t: count: cart.item_count }}</span>
+</span>

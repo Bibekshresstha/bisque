@@ -1,0 +1,153 @@
+{%- liquid
+  assign collection = section.settings.collection
+  assign limit = section.settings.products_to_show
+  if collection == blank
+    assign collection = collections.all
+  endif
+  # Tablets: three across, or two when three would leave a gap in the last row (8 pots).
+  assign shown = collection.products_count | at_most: limit
+  assign tablet_cols = 3
+  assign left_over = shown | modulo: 3
+  if left_over != 0 and shown > 3
+    assign even = shown | modulo: 2
+    if even == 0
+      assign tablet_cols = 2
+    endif
+  endif
+-%}
+<div class="section color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width">
+    <header class="section-head">
+      <p class="section-head__meta">
+        {%- if section.settings.meta != blank -%}
+          {{ section.settings.meta }}
+        {%- elsif collection.products_count > 0 -%}
+          {{ 'sections.featured_collection.count' | t: count: collection.products_count }}
+        {%- endif -%}
+      </p>
+      <div>
+        <h2 class="section-head__title">{{ section.settings.heading | default: collection.title }}</h2>
+        {%- if section.settings.text != blank -%}
+          <div class="section-head__intro">{{ section.settings.text }}</div>
+        {%- endif -%}
+      </div>
+      {%- if section.settings.show_view_all and collection.url -%}
+        <p class="section-head__aside">
+          <a href="{{ collection.url }}" class="link">{{ 'sections.featured_collection.view_all' | t }}</a>
+        </p>
+      {%- endif -%}
+    </header>
+
+    <ul class="grid" role="list" style="--cols: {{ section.settings.columns }}; --cols-tablet: {{ tablet_cols }}; --cols-mobile: 2">
+      {%- for product in collection.products limit: limit -%}
+        <li>
+          {% render 'product-card', form_prefix: section.id, product: product, quick_add: section.settings.quick_add, eager: false %}
+        </li>
+      {%- else -%}
+        {%- for i in (1..4) -%}
+          <li class="card">
+            <div class="media">{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}</div>
+            <p class="card__title">{{ 'sections.featured_collection.placeholder' | t }}</p>
+          </li>
+        {%- endfor -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.featured_collection.name",
+  "tag": "section",
+  "class": "section-featured-collection",
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:sections.featured_collection.settings.heading.label",
+      "default": "From the shelves"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:sections.featured_collection.settings.text.label"
+    },
+    {
+      "type": "text",
+      "id": "meta",
+      "label": "t:sections.featured_collection.settings.meta.label",
+      "info": "t:sections.featured_collection.settings.meta.info"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:sections.featured_collection.settings.collection.label"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "min": 2,
+      "max": 16,
+      "step": 1,
+      "label": "t:sections.featured_collection.settings.products_to_show.label",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "columns",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "label": "t:sections.featured_collection.settings.columns.label",
+      "default": 4
+    },
+    {
+      "type": "checkbox",
+      "id": "quick_add",
+      "label": "t:sections.featured_collection.settings.quick_add.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_view_all",
+      "label": "t:sections.featured_collection.settings.show_view_all.label",
+      "default": true
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.featured_collection.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.featured_collection.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.featured_collection.settings.padding_top.label",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.featured_collection.settings.padding_bottom.label",
+      "default": 72
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.featured_collection.presets.name"
+    }
+  ]
+}
+{% endschema %}

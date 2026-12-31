@@ -1,0 +1,159 @@
+/*
+ * Bisque theme settings for the Wedge & Wheel demo store.
+ */
+{
+  "current": {
+    "color_schemes": {
+      "scheme-1": {
+        "settings": {
+          "background": "#EFEAE1",
+          "surface": "#F6F2EB",
+          "text": "#2A211C",
+          "muted": "#5E5047",
+          "accent": "#8E3B22",
+          "on_accent": "#F6F2EB",
+          "rule": "#D3C6B5",
+          "highlight": "#B8662F"
+        }
+      },
+      "scheme-2": {
+        "settings": {
+          "background": "#E3D3BD",
+          "surface": "#ECDFCC",
+          "text": "#2A211C",
+          "muted": "#54473D",
+          "accent": "#7D321C",
+          "on_accent": "#F6F2EB",
+          "rule": "#C9B49A",
+          "highlight": "#8E3B22"
+        }
+      },
+      "scheme-3": {
+        "settings": {
+          "background": "#E5DDD0",
+          "surface": "#EDE7DC",
+          "text": "#2A211C",
+          "muted": "#584B42",
+          "accent": "#8E3B22",
+          "on_accent": "#F6F2EB",
+          "rule": "#CDBFAD",
+          "highlight": "#B8662F"
+        }
+      },
+      "scheme-4": {
+        "settings": {
+          "background": "#2A211C",
+          "surface": "#352A24",
+          "text": "#EFEAE1",
+          "muted": "#C4B5A5",
+          "accent": "#E7A77A",
+          "on_accent": "#2A211C",
+          "rule": "#4A3C33",
+          "highlight": "#E7A77A"
+        }
+      },
+      "scheme-5": {
+        "settings": {
+          "background": "#8E3B22",
+          "surface": "#9A4529",
+          "text": "#F6F2EB",
+          "muted": "#F0DCCD",
+          "accent": "#F6F2EB",
+          "on_accent": "#8E3B22",
+          "rule": "#A85A3E",
+          "highlight": "#F0DCCD"
+        }
+      }
+    },
+    "media_backdrop": "#E5DDD0",
+    "type_heading_font": "alegreya_n4",
+    "type_body_font": "alegreya_sans_n4",
+    "page_width": 1440,
+    "button_shape": "soft",
+    "logo_text": "Wedge & Wheel",
+    "length_unit": "cm",
+    "volume_unit": "ml",
+    "show_glazes_on_cards": true,
+    "show_3d": true,
+    "free_shipping_threshold": 120,
+    "cart_type": "drawer",
+    "cart_gift_note": true,
+    "motion_enabled": true,
+    "predictive_search_enabled": true,
+    "sections": {
+      "cart-drawer": {
+        "type": "cart-drawer",
+        "settings": {
+          "empty_collection": "tableware",
+          "color_scheme": "scheme-1"
+        }
+      }
+    }
+  },
+  "presets": {
+    "Default": {
+      "color_schemes": {
+        "scheme-1": {
+          "settings": {
+            "background": "#EFEAE1",
+            "surface": "#F6F2EB",
+            "text": "#2A211C",
+            "muted": "#5E5047",
+            "accent": "#8E3B22",
+            "on_accent": "#F6F2EB",
+            "rule": "#D3C6B5",
+            "highlight": "#B8662F"
+          }
+        },
+        "scheme-2": {
+          "settings": {
+            "background": "#E3D3BD",
+            "surface": "#ECDFCC",
+            "text": "#2A211C",
+            "muted": "#54473D",
+            "accent": "#7D321C",
+            "on_accent": "#F6F2EB",
+            "rule": "#C9B49A",
+            "highlight": "#8E3B22"
+          }
+        },
+        "scheme-3": {
+          "settings": {
+            "background": "#E5DDD0",
+            "surface": "#EDE7DC",
+            "text": "#2A211C",
+            "muted": "#584B42",
+            "accent": "#8E3B22",
+            "on_accent": "#F6F2EB",
+            "rule": "#CDBFAD",
+            "highlight": "#B8662F"
+          }
+        },
+        "scheme-4": {
+          "settings": {
+            "background": "#2A211C",
+            "surface": "#352A24",
+            "text": "#EFEAE1",
+            "muted": "#C4B5A5",
+            "accent": "#E7A77A",
+            "on_accent": "#2A211C",
+            "rule": "#4A3C33",
+            "highlight": "#E7A77A"
+          }
+        },
+        "scheme-5": {
+          "settings": {
+            "background": "#8E3B22",
+            "surface": "#9A4529",
+            "text": "#F6F2EB",
+            "muted": "#F0DCCD",
+            "accent": "#F6F2EB",
+            "on_accent": "#8E3B22",
+            "rule": "#A85A3E",
+            "highlight": "#F0DCCD"
+          }
+        }
+      }
+    }
+  }
+}

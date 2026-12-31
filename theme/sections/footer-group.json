@@ -1,0 +1,47 @@
+{
+  "type": "footer",
+  "name": "Footer group",
+  "sections": {
+    "newsletter": {
+      "type": "newsletter",
+      "settings": {
+        "color_scheme": "scheme-4",
+        "heading": "Hear when the kiln opens",
+        "text": "<p>One letter per firing, about six a year: what came out, what it looks like and when it goes on the shelves.</p>",
+        "button_label": "Subscribe"
+      }
+    },
+    "footer": {
+      "type": "footer",
+      "blocks": {
+        "brand": {
+          "type": "brand",
+          "settings": {
+            "text": "<p>Stoneware and porcelain thrown, trimmed and fired by hand in a two-wheel studio. Most pieces are made in small batches; a few are one of a kind.</p>"
+          }
+        },
+        "menu-shop": {
+          "type": "menu",
+          "settings": {
+            "heading": "Shop",
+            "menu": "main-menu"
+          }
+        },
+        "menu-help": {
+          "type": "menu",
+          "settings": {
+            "heading": "The studio",
+            "menu": "footer"
+          }
+        }
+      },
+      "block_order": ["brand", "menu-shop", "menu-help"],
+      "settings": {
+        "color_scheme": "scheme-2",
+        "credit": "Bisque is a Shopify theme by <a href=\"https://sthbibek.com.np\">Bibek Shrestha</a>",
+        "show_powered_by": false
+      }
+    }
+  },
+  "order": ["newsletter", "footer"]
+}
