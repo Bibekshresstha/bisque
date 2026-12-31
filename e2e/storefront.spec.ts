@@ -190,6 +190,24 @@ for (const [held, viewport] of [
   });
 }
 
+test('the 3D plate fits the screen and opens in view', async ({ page, isMobile }) => {
+  // The plate was 898 px tall on a 1366 by 800 screen, and its top sat 461 px above it once opened.
+  if (!isMobile) await page.setViewportSize({ width: 1366, height: 800 });
+  await page.goto('/products/bud-vase');
+  const plate = page.locator('.product__plate-item--model .product__plate');
+  const turn = plate.getByRole('button', { name: 'Turn it in 3D' });
+  await turn.scrollIntoViewIfNeeded();
+  const fits = () =>
+    plate.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { tall: box.height <= innerHeight * 0.85 + 1, inView: box.top >= 0 && box.bottom <= innerHeight + 1 };
+    });
+  expect((await fits()).tall).toBe(true);
+  await turn.click();
+  await expect(plate.locator('model-viewer')).toHaveCount(1);
+  await expect.poll(async () => (await fits()).inView).toBe(true);
+});
+
 test('filters tableware by price with the range slider', async ({ page, isMobile }) => {
   await page.goto('/collections/tableware');
   await openFilters(page);

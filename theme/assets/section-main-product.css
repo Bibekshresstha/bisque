@@ -36,8 +36,13 @@
   scroll-snap-align: start;
   min-width: 0;
 }
+/* Every plate fits the screen under the header, so a tall pot or the 3D view is never taller
+   than the window. A capped plate keeps its shape and narrows, centred in its column: the
+   whole photo shows, nothing is cut, and no seam shows beside the photo's own backdrop. */
 .product__plate {
-  margin: 0;
+  max-height: min(85svh, calc(100svh - var(--sticky-top, 0px) - var(--space-4)));
+  margin: 0 auto;
+  scroll-margin-block: calc(var(--sticky-top, 0px) + var(--space-3)) var(--space-3);
 }
 .product__media-hint {
   margin-top: var(--space-2);

@@ -133,6 +133,8 @@ function openModel(button) {
   plate.append(fragment);
   plate.classList.add('is-live');
   button.hidden = true;
+  // The plate fits the screen; bring all of it into view (no jump when it already is).
+  plate.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   window.Shopify.loadFeatures([
     {
       name: 'model-viewer-ui',
