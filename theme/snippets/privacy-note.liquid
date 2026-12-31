@@ -1,0 +1,19 @@
+{%- doc -%}
+  The small print under a form that takes an email address: optional text first, then a link to the
+  shop's privacy policy when it has one (Settings > Policies). Prints nothing when both are empty.
+
+  @param {string} [class] - class for the paragraph (default: form-privacy)
+  @param {string} [before] - translated text that comes first, such as the newsletter's promise
+{%- enddoc -%}
+{%- liquid
+  assign privacy_url = shop.privacy_policy.url
+-%}
+{%- if before != blank or privacy_url != blank -%}
+  <p class="{{ class | default: 'form-privacy' }}">
+    {{- before -}}
+    {%- if privacy_url != blank -%}
+      {%- if before != blank %} {% endif -%}
+      {{- 'general.privacy.note_html' | t: url: privacy_url -}}
+    {%- endif -%}
+  </p>
+{%- endif -%}

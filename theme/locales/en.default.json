@@ -8,6 +8,12 @@
       "menu": "Menu",
       "primary_nav": "Main"
     },
+    "footer": {
+      "policies": "Policies"
+    },
+    "privacy": {
+      "note_html": "How we use your email: <a href=\"{{ url }}\">privacy policy</a>."
+    },
     "search": {
       "open": "Search the shop",
       "title": "Search",

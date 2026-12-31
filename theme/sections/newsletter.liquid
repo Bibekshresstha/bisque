@@ -43,7 +43,8 @@
         {%- if form.errors -%}
           <p class="newsletter__error" id="NewsletterError-{{ section.id }}">{{ 'newsletter.error' | t }}</p>
         {%- endif -%}
-        <p class="newsletter__note">{{ 'newsletter.note' | t }}</p>
+        {%- assign newsletter_note = 'newsletter.note' | t -%}
+        {% render 'privacy-note', class: 'newsletter__note', before: newsletter_note %}
       {%- endif -%}
     {%- endform -%}
   </div>

@@ -40,6 +40,15 @@
 
     <div class="footer__bottom">
       <p>&copy; {{ 'now' | date: '%Y' }} {{ settings.logo_text | default: shop.name | escape }}</p>
+      {%- if shop.policies.size > 0 -%}
+        <nav class="footer__policies" aria-label="{{ 'general.footer.policies' | t }}">
+          <ul role="list">
+            {%- for policy in shop.policies -%}
+              <li><a href="{{ policy.url }}">{{ policy.title | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+      {%- endif -%}
       {%- if section.settings.credit != blank -%}
         <div class="footer__credit">{{ section.settings.credit }}</div>
       {%- endif -%}

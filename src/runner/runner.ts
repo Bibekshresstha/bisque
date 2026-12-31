@@ -50,6 +50,7 @@ import type { CatalogProduct } from '../catalog/types.js';
 import type { Store } from './store.js';
 import { Theme, type TemplateSection, type ThemeBundle } from './theme.js';
 import { parseBody } from './body.js';
+import { POLICIES, policy, policyDrop, policyHtml, policyText } from './policies.js';
 
 /** Cart-independent pages: browsers revalidate, the Vercel CDN keeps them for an hour. */
 export const CACHE_PUBLIC = {
@@ -389,6 +390,18 @@ export class Runner {
         template = pageType = 'password';
         title = shop.name;
         break;
+      case 'policy': {
+        // Shopify renders policy pages itself: no theme template, its own markup in content_for_layout.
+        const entry = policy(route.handle);
+        if (!entry) {
+          notFound();
+          break;
+        }
+        template = pageType = 'policy';
+        title = entry.title;
+        description = policyText(entry).slice(0, 160);
+        break;
+      }
       case 'gift-card':
         template = pageType = 'gift_card';
         objects.gift_card = demoGiftCard(shop.currency);
@@ -462,7 +475,11 @@ export class Runner {
         customer_accounts_enabled: false,
         customer_accounts_optional: true,
         enabled_payment_types: ['visa', 'master', 'american_express', 'paypal'],
-        policies: [],
+        policies: POLICIES.map(policyDrop),
+        privacy_policy: policyDrop(policy('privacy-policy')!),
+        refund_policy: policyDrop(policy('refund-policy')!),
+        shipping_policy: policyDrop(policy('shipping-policy')!),
+        terms_of_service: policyDrop(policy('terms-of-service')!),
         brand: null,
         locale: 'en',
         types: [...new Set(this.store.catalog.products.map((product) => product.type))],
@@ -642,6 +659,8 @@ export class Runner {
     for (const item of this.templateEntries(context)) {
       parts.push(await this.renderSectionInstance(context, item.entry.type, item.id, item.entry, item.index, 'template'));
     }
+    const policyPage = context.route.kind === 'policy' && context.status === 200 ? policy(context.route.handle) : null;
+    if (policyPage) parts.push(policyHtml(policyPage));
     const content = parts.join('');
     if (!context.layout) return content;
     const layout = this.theme.layout(context.layout);

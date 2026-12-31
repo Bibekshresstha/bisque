@@ -225,6 +225,43 @@ describe('rendering the theme', () => {
     for (const html of [home, listing, bowl, course]) expect(html).not.toMatch(/class="visually-hidden">\s*[,.:;]/);
   });
 
+  it('serves honest demo policies, lists them in the footer and links privacy by every email form', async () => {
+    const response = await get('/policies/privacy-policy');
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('<title>Privacy policy &ndash; Wedge &amp; Wheel</title>');
+    // Shopify's own policy markup, inside the theme layout, with one h1.
+    expect(html).toMatch(/<main[^>]*>\s*<div class="shopify-policy__container"><div class="shopify-policy__title"><h1>Privacy policy<\/h1>/);
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).toContain('is a demo shop');
+    expect(html).toContain('takes no orders and no payments');
+    expect(html).toContain('A cookie named <code>cart</code>');
+    expect(html).toContain('No analytics, no advertising');
+    for (const handle of ['refund-policy', 'shipping-policy', 'terms-of-service']) {
+      const page = await get(`/policies/${handle}`);
+      expect(page.status, handle).toBe(200);
+      expect(await page.text(), handle).toContain('is a demo shop');
+    }
+    expect((await get('/policies/returns-forever')).status).toBe(404);
+
+    const footer = html.slice(html.indexOf('<footer'));
+    expect(footer).toMatch(/<nav class="footer__policies" aria-label="Policies">/);
+    for (const [href, title] of [
+      ['/policies/privacy-policy', 'Privacy policy'],
+      ['/policies/refund-policy', 'Refund policy'],
+      ['/policies/shipping-policy', 'Shipping policy'],
+      ['/policies/terms-of-service', 'Terms of service'],
+    ]) {
+      expect(footer).toContain(`<a href="${href}">${title}</a>`);
+    }
+
+    const privacyLink = 'How we use your email: <a href="/policies/privacy-policy">privacy policy</a>.';
+    const home = await (await get('/')).text();
+    expect(home).toContain(`<p class="newsletter__note">No spam, no sharing. Unsubscribe from any letter. ${privacyLink}</p>`);
+    expect(await (await get('/pages/contact')).text()).toContain(`<p class="form-privacy">${privacyLink}</p>`);
+    expect(await (await get('/password')).text()).toContain(`<p class="form-privacy">${privacyLink}</p>`);
+  });
+
   it('sends Check out to a page that explains the demo has no checkout', async () => {
     const response = await runner.handle(
       new Request(`${BASE}/cart`, { method: 'POST', body: new URLSearchParams({ checkout: '' }) }),

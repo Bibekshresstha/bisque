@@ -8,6 +8,7 @@ describe('matchRoute', () => {
     expect(matchRoute('GET', '/collections/tableware/products/tea-bowl')).toEqual({ type: 'page', route: { kind: 'product', handle: 'tea-bowl' } });
     expect(matchRoute('GET', '/products/tea-bowl/')).toEqual({ type: 'page', route: { kind: 'product', handle: 'tea-bowl' } });
     expect(matchRoute('GET', '/pages/about')).toEqual({ type: 'page', route: { kind: 'page', handle: 'about' } });
+    expect(matchRoute('GET', '/policies/privacy-policy')).toEqual({ type: 'page', route: { kind: 'policy', handle: 'privacy-policy' } });
     expect(matchRoute('GET', '/blogs/journal/two-firings')).toEqual({ type: 'page', route: { kind: 'article', blog: 'journal', handle: 'two-firings' } });
     expect(matchRoute('GET', '/blogs/journal/tagged/glazes')).toEqual({ type: 'page', route: { kind: 'blog', handle: 'journal', tag: 'glazes' } });
     expect(matchRoute('GET', '/gift_cards/demo')).toEqual({ type: 'page', route: { kind: 'gift-card' } });

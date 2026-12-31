@@ -12,6 +12,7 @@ export type PageRoute =
   | { kind: 'article'; blog: string; handle: string }
   | { kind: 'password' }
   | { kind: 'gift-card' }
+  | { kind: 'policy'; handle: string }
   | { kind: 'not-found' };
 
 export type Route =
@@ -89,6 +90,8 @@ export function matchRoute(method: string, pathname: string): Route {
   if (match) return { type: 'page', route: { kind: 'article', blog: match[1], handle: match[2] } };
   match = new RegExp(`^/blogs/${HANDLE}$`).exec(path);
   if (match) return { type: 'page', route: { kind: 'blog', handle: match[1], tag: null } };
+  match = new RegExp(`^/policies/${HANDLE}$`).exec(path);
+  if (match) return { type: 'page', route: { kind: 'policy', handle: match[1] } };
 
   return { type: 'page', route: { kind: 'not-found' } };
 }
