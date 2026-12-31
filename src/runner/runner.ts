@@ -15,6 +15,7 @@ import {
   addItems,
   CART_COOKIE,
   CartDrop,
+  CappedCart,
   CartError,
   changeLine,
   clearCart,
@@ -173,7 +174,14 @@ export class Runner {
         return this.cartMutation(request, url, match.type, match.ajax, cart);
       case 'cart-form': {
         const body = await parseBody(request);
-        const next = updateCart(cart, body, this.store);
+        let next: CartState;
+        try {
+          next = updateCart(cart, body, this.store);
+        } catch (error) {
+          // A plain form post has no answer to show the refusal in: it keeps the capped cart.
+          if (!(error instanceof CappedCart)) throw error;
+          next = error.state;
+        }
         if ('checkout' in body) return this.redirect('/pages/demo-checkout', next, url);
         return this.redirect('/cart', next, url);
       }
@@ -706,22 +714,30 @@ export class Runner {
     const body = request.method === 'GET' ? Object.fromEntries(url.searchParams) : await parseBody(request);
     let next: CartState;
     let added: ReturnType<typeof addItems>['touched'] | null = null;
-    switch (type) {
-      case 'cart-add': {
-        const items: AddItem[] = Array.isArray(body.items) ? (body.items as AddItem[]) : [{ id: body.id, quantity: body.quantity, properties: body.properties }];
-        const result = addItems(cart, items, this.store);
-        next = result.state;
-        added = result.touched;
-        break;
+    try {
+      switch (type) {
+        case 'cart-add': {
+          const items: AddItem[] = Array.isArray(body.items) ? (body.items as AddItem[]) : [{ id: body.id, quantity: body.quantity, properties: body.properties }];
+          const result = addItems(cart, items, this.store);
+          next = result.state;
+          added = result.touched;
+          break;
+        }
+        case 'cart-change':
+          next = changeLine(cart, body, this.store);
+          break;
+        case 'cart-update':
+          next = updateCart(cart, body, this.store);
+          break;
+        default:
+          next = clearCart(cart);
       }
-      case 'cart-change':
-        next = changeLine(cart, body, this.store);
-        break;
-      case 'cart-update':
-        next = updateCart(cart, body, this.store);
-        break;
-      default:
-        next = clearCart(cart);
+    } catch (error) {
+      // Past the stock the cart keeps what it could take and still answers 422 with why, as
+      // Shopify's add.js does: the cookie carries the capped cart.
+      if (!(error instanceof CappedCart)) throw error;
+      if (!ajax) return this.redirect('/cart', error.state, url);
+      return this.json(error.toJSON(), error.status, { ...CACHE_PRIVATE, 'Set-Cookie': cartCookie(error.state, url) });
     }
 
     if (!ajax) return this.redirect('/cart', next, url);

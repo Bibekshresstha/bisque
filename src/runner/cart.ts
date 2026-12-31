@@ -30,6 +30,17 @@ export class CartError extends Error {
   }
 }
 
+/** A request the cart half-honours, as Shopify does past the stock: it keeps the capped amounts
+    (`state`) and still answers 422 with why. */
+export class CappedCart extends CartError {
+  constructor(
+    description: string,
+    readonly state: CartState,
+  ) {
+    super(422, description);
+  }
+}
+
 export function emptyCart(): CartState {
   return { token: randomBytes(12).toString('hex'), lines: [], note: '', attributes: {} };
 }
@@ -99,28 +110,49 @@ export type AddItem = { id: unknown; quantity?: unknown; properties?: unknown };
 
 /* Stock, as Shopify sells a variant that tracks inventory and stops at zero ("deny"): every
    variant in the demo catalog does (the seed sets the same on the store). Lines that differ only
-   by their properties share the variant's stock. A request that would go over it is refused
-   whole, with a 422 the theme shows; the cart keeps what it had. */
+   by their properties share the variant's stock. Shopify's add.js adds the most it can and still
+   answers 422 ("You can't add more … to the cart."); change.js and update.js do the same here
+   (Shopify's docs leave those open: support question). Going down is always allowed, and so is
+   a cart saved before the stock fell, as long as it does not rise. */
 function stockOf(store: Store, variantId: number): { stock: number; name: string } | null {
   const found = store.variantsById.get(variantId);
   const stock = found?.variant.inventory_quantity;
   if (!found || typeof stock !== 'number') return null;
-  const { product, variant } = found;
-  const name = product.variants.length > 1 ? `${product.title} - ${variant.title}` : product.title;
-  return { stock: Math.max(0, stock), name };
+  return { stock: Math.max(0, stock), name: nameOf(found) };
 }
+
+function nameOf({ product, variant }: { product: { title: string; variants: unknown[] }; variant: { title: string } }) {
+  return product.variants.length > 1 ? `${product.title} - ${variant.title}` : product.title;
+}
+
+const cantAddMore = (name: string) => `You can't add more ${name} to the cart.`;
 
 const inCart = (lines: CartLine[], variantId: number) =>
   lines.reduce((sum, line) => (line.variantId === variantId ? sum + line.quantity : sum), 0);
 
-/** Throws when the lines hold more of a variant than its stock (for absolute quantities). */
-function checkStock(lines: CartLine[], store: Store): void {
+/** Brings every variant that rose past its stock back down to it (never below what `before`
+    held), taking first from the lines that grew. Returns the refusal to send, if any. */
+function capToStock(lines: CartLine[], before: CartLine[], store: Store): string | null {
+  let refusal: string | null = null;
+  const previous = new Map(before.map((line) => [lineKey(line), line.quantity]));
   for (const variantId of new Set(lines.map((line) => line.variantId))) {
     const limit = stockOf(store, variantId);
-    if (limit && inCart(lines, variantId) > limit.stock) {
-      throw new CartError(422, `You can only add ${limit.stock} ${limit.name} to the cart.`);
+    if (!limit) continue;
+    const allowed = Math.max(limit.stock, inCart(before, variantId));
+    let excess = inCart(lines, variantId) - allowed;
+    if (excess <= 0) continue;
+    refusal ??= cantAddMore(limit.name);
+    const own = lines.filter((line) => line.variantId === variantId).reverse();
+    for (const grownOnly of [true, false]) {
+      for (const line of own) {
+        const floor = grownOnly ? Math.min(line.quantity, previous.get(lineKey(line)) ?? 0) : 0;
+        const cut = Math.min(excess, line.quantity - floor);
+        line.quantity -= cut;
+        excess -= cut;
+      }
     }
   }
+  return refusal;
 }
 
 /** /cart/add.js: adds each item (merging into an identical line). Returns the lines touched. */
@@ -128,19 +160,21 @@ export function addItems(state: CartState, items: AddItem[], store: Store): { st
   if (items.length === 0) throw new CartError(422, 'No items were given to add.');
   const lines = state.lines.map((line) => ({ ...line }));
   const touched: CartLine[] = [];
+  let refusal: string | null = null;
   for (const item of items) {
     const variantId = Number(item.id);
     const found = store.variantsById.get(variantId);
-    if (!found) throw new CartError(404, 'That product is no longer available.');
-    if (!found.variant.available) throw new CartError(422, `${found.product.title} is sold out.`);
-    const quantity = toQuantity(item.quantity, 1) || 1;
+    // Shopify's docs show both 404 and 422 for this one; the runner answers 404.
+    if (!found) throw new CartError(404, 'Cannot find variant');
     const limit = stockOf(store, variantId);
+    if (!found.variant.available || limit?.stock === 0) throw new CartError(422, `The product '${nameOf(found)}' is already sold out.`);
+    let quantity = toQuantity(item.quantity, 1) || 1;
     if (limit) {
-      const already = inCart(lines, variantId);
-      if (already + quantity > limit.stock) {
-        if (already >= limit.stock) throw new CartError(422, `All ${limit.stock} ${limit.name} are in your cart.`);
-        const more = already > 0 ? ' more' : '';
-        throw new CartError(422, `You can only add ${limit.stock - already}${more} ${limit.name} to the cart.`);
+      const room = limit.stock - inCart(lines, variantId);
+      if (quantity > room) {
+        refusal ??= cantAddMore(limit.name);
+        quantity = room;
+        if (quantity <= 0) continue;
       }
     }
     const candidate: CartLine = { variantId, quantity, properties: cleanProperties(item.properties) };
@@ -155,6 +189,7 @@ export function addItems(state: CartState, items: AddItem[], store: Store): { st
       touched.push(candidate);
     }
   }
+  if (refusal) throw new CappedCart(refusal, { ...state, lines });
   return { state: { ...state, lines }, touched };
 }
 
@@ -178,11 +213,10 @@ export function changeLine(
   }
   const quantity = toQuantity(input.quantity, lines[index].quantity);
   if (input.properties !== undefined) lines[index].properties = cleanProperties(input.properties);
-  const grows = quantity > lines[index].quantity;
   if (quantity === 0) lines.splice(index, 1);
   else lines[index].quantity = Math.min(MAX_QUANTITY, quantity);
-  // Only a rise is checked: going down (or a cart saved before the stock fell) is always allowed.
-  if (grows) checkStock(lines, store);
+  const refusal = capToStock(lines, state.lines, store);
+  if (refusal) throw new CappedCart(refusal, { ...state, lines: lines.filter((line) => line.quantity > 0) });
   return { ...state, lines };
 }
 
@@ -206,15 +240,14 @@ export function updateCart(
       if (matches.length) {
         for (const line of matches) line.quantity = quantity;
       } else if (quantity > 0 && !id.includes(':')) {
-        if (!store.variantsById.has(Number(id))) throw new CartError(404, 'That product is no longer available.');
+        if (!store.variantsById.has(Number(id))) throw new CartError(404, 'Cannot find variant');
         lines.push({ variantId: Number(id), quantity, properties: {} });
       }
     }
     lines = lines.filter((line) => line.quantity > 0);
   }
-  // As in changeLine, only the variants that went up are held to their stock.
-  const grown = new Set(lines.filter((line) => inCart(lines, line.variantId) > inCart(state.lines, line.variantId)).map((line) => line.variantId));
-  checkStock(lines.filter((line) => grown.has(line.variantId)), store);
+  const refusal = capToStock(lines, state.lines, store);
+  lines = lines.filter((line) => line.quantity > 0);
   const note = typeof input.note === 'string' ? input.note.slice(0, 500) : state.note;
   const attributes = { ...state.attributes };
   if (input.attributes && typeof input.attributes === 'object') {
@@ -223,6 +256,7 @@ export function updateCart(
       else attributes[key.slice(0, 60)] = String(value).slice(0, 200);
     }
   }
+  if (refusal) throw new CappedCart(refusal, { ...state, lines, note, attributes });
   return { ...state, lines, note, attributes };
 }
 

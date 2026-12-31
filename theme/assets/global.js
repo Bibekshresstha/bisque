@@ -185,9 +185,12 @@ async function restorePendingCart() {
     await cartRequest('cart/update.js', body, { quiet: true });
     forgetPendingCart();
   } catch (error) {
-    // The cart answered and refused (a line gone in another tab): its state wins. A request
-    // that never got an answer leaves the copy for the next page.
-    if (!(error instanceof TypeError)) forgetPendingCart();
+    // The cart answered and refused (a line gone in another tab, less stock): its state wins,
+    // so show it. A request that never got an answer leaves the copy for the next page.
+    if (!(error instanceof TypeError)) {
+      forgetPendingCart();
+      await cart.refresh().catch(() => {});
+    }
   }
 }
 const restoring = restorePendingCart();
@@ -331,7 +334,10 @@ class ProductForm extends HTMLElement {
       await cart.add([item]);
       this.afterAdd();
     } catch (error) {
-      if (!leaving) toast(error.message);
+      if (leaving) return;
+      toast(error.message);
+      // Past the stock Shopify still adds what it can before it says no: show the cart it kept.
+      if (!(error instanceof TypeError)) cart.refresh().catch(() => {});
     } finally {
       this.setBusy(false);
     }

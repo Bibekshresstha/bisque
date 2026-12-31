@@ -226,10 +226,10 @@ for (const viewport of [
   });
 }
 
-// A date with 2 seats left takes 2 bookings, not 3: the cart answers 422 like Shopify, and the
-// drawer, the cart page and the product page all say why.
+// A date with 2 seats left takes 2 bookings, not 3. As Shopify's add.js documents it, the cart
+// keeps the 2 it can and answers 422; the toast, the drawer and the cart page all say why.
 test('books no more seats than a date has left', async ({ page }) => {
-  const refusal = 'You can only add 2 Intro to the Wheel - Sun, Jan 17, 2027, 10:00 AM to the cart.';
+  const refusal = "You can't add more Intro to the Wheel - Sun, Jan 17, 2027, 10:00 AM to the cart.";
   await page.goto('/products/intro-to-the-wheel');
   const info = page.locator('.product__info');
   await info.locator('label', { hasText: 'Sun, Jan 17, 2027' }).click();
@@ -239,6 +239,7 @@ test('books no more seats than a date has left', async ({ page }) => {
   const drawer = page.locator('#CartDrawer');
   const seat = 'Intro to the Wheel, Sun, Jan 17, 2027, 10:00 AM';
   const more = drawer.getByRole('button', { name: `One more ${seat}` });
+  const fewer = drawer.getByRole('button', { name: `One fewer ${seat}` });
   const quantity = drawer.getByLabel(`Quantity of ${seat}`);
   const answered = (status: number) => page.waitForResponse((response) => response.url().includes('/cart/change.js') && response.status() === status);
   await expect(quantity).toHaveValue('1');
@@ -249,16 +250,16 @@ test('books no more seats than a date has left', async ({ page }) => {
   await expect(quantity).toHaveValue('2');
   await expect(quantity).toHaveAccessibleDescription(refusal);
   // The next change clears it.
-  await Promise.all([answered(200), drawer.getByRole('button', { name: `One fewer ${seat}` }).click()]);
+  await Promise.all([answered(200), fewer.click()]);
   await expect(drawer.getByRole('alert')).toHaveCount(0);
   await expect(quantity).toHaveValue('1');
   await Promise.all([answered(200), more.click()]);
   await expect(quantity).toHaveValue('2');
   await drawer.getByRole('button', { name: 'Close' }).click();
 
-  // The product page: the third booking is refused with the cart's own words.
+  // The product page: one more booking is refused with the cart's own words.
   await info.getByRole('button', { name: 'Book a seat' }).click();
-  await expect(page.locator('[data-toast]')).toHaveText('All 2 Intro to the Wheel - Sun, Jan 17, 2027, 10:00 AM are in your cart.');
+  await expect(page.locator('[data-toast]')).toHaveText(refusal);
   await expect(drawer).toBeHidden();
 
   // The cart page.
@@ -271,6 +272,22 @@ test('books no more seats than a date has left', async ({ page }) => {
   // The browser reports each refused request on the console; those three are expected here.
   const refused = errors.filter((text) => /status of 422/.test(text));
   expect(refused.length).toBeLessThanOrEqual(3);
+  errors.splice(0, errors.length, ...errors.filter((text) => !/status of 422/.test(text)));
+});
+
+// Asking for more than the shelf holds: the cart takes the 2 teapots there are, says why, and
+// the header shows them without a reload.
+test('adds the stock there is and says why', async ({ page }) => {
+  await page.goto('/products/teapot');
+  const info = page.locator('.product__info');
+  await expect(info.locator('[data-stock]')).toContainText('2');
+  await info.getByLabel('Quantity').fill('5');
+  await info.getByRole('button', { name: 'Add to cart' }).click();
+  await expect(page.locator('[data-toast]')).toHaveText("You can't add more Teapot - Tenmoku to the cart.");
+  await expect(page.locator('#CartLink .cart-count')).toHaveText('2');
+  await expect(page.locator('#CartDrawer')).toBeHidden();
+  await page.locator('#CartLink').click();
+  await expect(page.locator('#CartDrawer').getByLabel('Quantity of Teapot, Tenmoku')).toHaveValue('2');
   errors.splice(0, errors.length, ...errors.filter((text) => !/status of 422/.test(text)));
 });
 

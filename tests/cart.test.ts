@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addItems, changeLine, decodeCart, emptyCart, encodeCart, lineKey, updateCart } from '../src/runner/cart';
+import { addItems, CappedCart, changeLine, decodeCart, emptyCart, encodeCart, lineKey, updateCart } from '../src/runner/cart';
 import { BASE, cookieOf, get, postJson, sampleVariant, store } from './helpers';
 
 const mug = sampleVariant('everyday-mug');
@@ -41,7 +41,7 @@ describe('cookie cart', () => {
   });
 
   it('rejects unknown variants with Shopify-shaped errors', () => {
-    expect(() => addItems(emptyCart(), [{ id: 1 }], store)).toThrow(/no longer available/);
+    expect(() => addItems(emptyCart(), [{ id: 1 }], store)).toThrow(/Cannot find variant/);
   });
 });
 
@@ -111,44 +111,75 @@ describe('AJAX Cart API', () => {
     // The first wheel class date has 2 seats left (the product page says so).
     const date = store.product('intro-to-the-wheel')!.variants[0];
     expect(date.inventory_quantity).toBe(2);
-    const name = `Intro to the Wheel - ${date.title}`;
+    const refusal = { status: 422, message: 'Cart Error', description: `You can't add more Intro to the Wheel - ${date.title} to the cart.` };
+    const quantities = async (cookie: string) =>
+      ((await (await get('/cart.js', cookie)).json()) as { items: Array<{ quantity: number }> }).items.map((item) => item.quantity);
 
+    // add.js, as Shopify documents it: past the stock it adds the most it can, then answers 422.
     const tooMany = await postJson('/cart/add.js', { id: date.id, quantity: 3 });
     expect(tooMany.status).toBe(422);
-    expect(tooMany.headers.get('set-cookie')).toBeNull();
-    expect(await tooMany.json()).toEqual({ status: 422, message: 'Cart Error', description: `You can only add 2 ${name} to the cart.` });
+    expect(await tooMany.json()).toEqual(refusal);
+    expect(await quantities(cookieOf(tooMany))).toEqual([2]);
 
     const one = await postJson('/cart/add.js', { id: date.id, quantity: 1 });
     const oneMore = await postJson('/cart/add.js', { id: date.id, quantity: 2 }, cookieOf(one));
-    expect(((await oneMore.json()) as { description: string }).description).toBe(`You can only add 1 more ${name} to the cart.`);
-    const two = await postJson('/cart/add.js', { id: date.id, quantity: 1 }, cookieOf(one));
-    expect(two.status).toBe(200);
-    const third = await postJson('/cart/add.js', { id: date.id, quantity: 1 }, cookieOf(two));
+    expect(oneMore.status).toBe(422);
+    expect(await oneMore.json()).toEqual(refusal);
+    expect(await quantities(cookieOf(oneMore))).toEqual([2]);
+    // All of the stock already in the cart: the same answer, and nothing changes.
+    const third = await postJson('/cart/add.js', { id: date.id, quantity: 1 }, cookieOf(oneMore));
     expect(third.status).toBe(422);
-    expect(((await third.json()) as { description: string }).description).toBe(`All 2 ${name} are in your cart.`);
+    expect(await third.json()).toEqual(refusal);
+    expect(await quantities(cookieOf(third))).toEqual([2]);
 
-    // change.js and update.js refuse a rise past the stock and leave the cart as it was.
-    const cookie = cookieOf(two);
+    // change.js and update.js (Shopify's docs leave them open) cap the same way.
+    const cookie = cookieOf(one);
     const raised = await postJson('/cart/change.js', { line: 1, quantity: 3 }, cookie);
     expect(raised.status).toBe(422);
-    expect(await raised.json()).toMatchObject({ status: 422, message: 'Cart Error', description: `You can only add 2 ${name} to the cart.` });
+    expect(await raised.json()).toEqual(refusal);
+    expect(await quantities(cookieOf(raised))).toEqual([2]);
     const updated = await postJson('/cart/update.js', { updates: { [date.id]: 5 } }, cookie);
     expect(updated.status).toBe(422);
-    const read = (await (await get('/cart.js', cookie)).json()) as { items: Array<{ quantity: number }> };
-    expect(read.items.map((item) => item.quantity)).toEqual([2]);
+    expect(await updated.json()).toEqual(refusal);
+    expect(await quantities(cookieOf(updated))).toEqual([2]);
 
     // Going down is always fine, and other lines are not held to this date's stock.
-    const fewer = await postJson('/cart/change.js', { line: 1, quantity: 1 }, cookie);
+    const fewer = await postJson('/cart/change.js', { line: 1, quantity: 1 }, cookieOf(updated));
     expect(fewer.status).toBe(200);
     const mugs = await postJson('/cart/update.js', { updates: { [mug]: 6 } }, cookieOf(fewer));
     expect(((await mugs.json()) as { item_count: number }).item_count).toBe(7);
   });
 
+  it('refuses a sold-out variant in Shopify\'s words and adds nothing', async () => {
+    const product = store.product('everyday-mug')!;
+    const soldOut = product.variants.find((variant) => variant.inventory_quantity === 0)!;
+    const response = await postJson('/cart/add.js', { id: soldOut.id, quantity: 1 });
+    expect(response.status).toBe(422);
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(await response.json()).toEqual({
+      status: 422,
+      message: 'Cart Error',
+      description: `The product 'Everyday Mug - ${soldOut.title}' is already sold out.`,
+    });
+  });
+
   it('holds lines that differ only by their properties to the stock they share', () => {
     const date = store.product('intro-to-the-wheel')!.variants[0].id;
     const { state } = addItems(emptyCart(), [{ id: date, properties: { Name: 'Ana' } }, { id: date, properties: { Name: 'Ben' } }], store);
-    expect(() => addItems(state, [{ id: date, properties: { Name: 'Cy' } }], store)).toThrow(/All 2 Intro to the Wheel/);
-    expect(() => changeLine(state, { line: 1, quantity: 2 }, store)).toThrow(/only add 2/);
+    const capped = (run: () => unknown) => {
+      try {
+        run();
+      } catch (error) {
+        if (error instanceof CappedCart) return error;
+      }
+      throw new Error('expected the cart to cap');
+    };
+    const added = capped(() => addItems(state, [{ id: date, properties: { Name: 'Cy' } }], store));
+    expect(added.description).toMatch(/can't add more Intro to the Wheel/);
+    expect(added.state.lines.map((line) => line.properties.Name)).toEqual(['Ana', 'Ben']);
+    // Raising one line takes only the growth back: the other booking keeps its seat.
+    const changed = capped(() => changeLine(state, { line: 1, quantity: 2 }, store));
+    expect(changed.state.lines.map((line) => line.quantity)).toEqual([1, 1]);
   });
 
   it('redirects form posts to the cart page', async () => {
