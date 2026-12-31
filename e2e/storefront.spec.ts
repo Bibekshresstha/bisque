@@ -550,6 +550,39 @@ async function nameTheRenderer(page: Page, kind: 'gpu' | 'software') {
   }, kind);
 }
 
+// Firefox cancels a module still downloading as soon as a link is followed, and only fires
+// pagehide once the next page answers; it used to log 'error loading dynamically imported module'
+// when a shopper left the home page before scrolling. Here the download fails just as Firefox's
+// does. The browser's own network line is not the theme's error.
+test.describe('a 3D module whose download fails', () => {
+  const scenes = /\/bisque-scenes\.js/;
+  const theThemesErrors = () => errors.splice(0, errors.length, ...errors.filter((text) => !/Failed to load resource/.test(text)));
+  test.beforeEach(async ({ page }) => {
+    await page.route(scenes, (route) => route.abort('failed'));
+  });
+
+  // The wheel plate starts its download once it is 400 px from the screen.
+  const nearTheWheel = (page: Page) => page.locator('pot-scene.throw__plate').evaluate((plate) => window.scrollBy(0, plate.getBoundingClientRect().top - window.innerHeight - 200));
+
+  test('stays silent when the shopper is leaving the page', async ({ page }) => {
+    await page.goto('/');
+    const failed = page.waitForEvent('requestfailed', (request) => scenes.test(request.url()));
+    await nearTheWheel(page);
+    await failed;
+    await page.goto('/collections/vases');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    theThemesErrors();
+  });
+
+  test('is still reported when the shopper stays', async ({ page }) => {
+    await page.goto('/');
+    await nearTheWheel(page);
+    await expect.poll(() => errors.some((text) => /dynamically imported module|bisque-scenes/.test(text)), { timeout: 8000 }).toBe(true);
+    errors.splice(0, errors.length, ...errors.filter((text) => !/dynamically imported module|bisque-scenes/.test(text)));
+    theThemesErrors();
+  });
+});
+
 test.describe('the 3D scenes', () => {
   test('come alive over their posters when motion is allowed and a graphics chip draws them', { tag: '@live-3d' }, async ({ page }) => {
     // The chip is only a name here: the software renderer really draws, slowly.

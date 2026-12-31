@@ -9,15 +9,43 @@ const root = routes.root.endsWith('/') ? routes.root : `${routes.root}/`;
 export const prefersReducedMotion = () => !document.documentElement.classList.contains('motion');
 
 // Safari ("Load failed") and Firefox (NetworkError) reject fetches and imports that a quick Back
-// or a link cancels; those are not errors worth showing or logging.
+// or a link cancels; those are not errors worth showing or logging. Firefox does it as soon as a
+// link is followed, and pagehide only comes once the next page answers.
 let leaving = false;
+let departures = 0;
 addEventListener('pagehide', () => {
   leaving = true;
+  departures += 1;
 });
-addEventListener('pageshow', () => {
+addEventListener('pageshow', (event) => {
   leaving = false;
+  if (event.persisted) retryModules();
 });
 export const isLeaving = () => leaving;
+
+/* A network failure (a TypeError, which is also how import() fails) can come just before pagehide,
+   so it waits a moment to see whether the page is leaving. Anything else is a real error at once. */
+const LEAVE_GRACE_MS = 3000;
+
+/** Resolves true when the page going away (or a cancelled request) caused the error. */
+export function failedByLeaving(error) {
+  if (error?.name === 'AbortError' || (leaving && (error instanceof TypeError || error?.name === 'SyntaxError'))) {
+    return Promise.resolve(true);
+  }
+  if (!(error instanceof TypeError)) return Promise.resolve(false);
+  const before = departures;
+  return new Promise((resolve) => {
+    const left = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    const timer = setTimeout(() => {
+      removeEventListener('pagehide', left);
+      resolve(leaving || departures !== before);
+    }, LEAVE_GRACE_MS);
+    addEventListener('pagehide', left, { once: true });
+  });
+}
 
 export function defineElement(name, constructor) {
   if (!customElements.get(name)) customElements.define(name, constructor);
@@ -331,13 +359,23 @@ defineElement('product-form', ProductForm);
 /* ---------- Lazy section modules ---------- */
 
 const loaded = new Set();
+const cutOff = new Set(); // modules the page's departure interrupted
 function load(url) {
   if (!url || loaded.has(url)) return;
   loaded.add(url);
-  import(url).catch((error) => {
-    loaded.delete(url); // a later trigger can try again
-    if (!leaving) console.error(error);
+  import(url).catch(async (error) => {
+    loaded.delete(url); // a later trigger can try again (browsers fetch a failed module afresh)
+    if (await failedByLeaving(error)) cutOff.add(url);
+    else console.error(error);
   });
+}
+
+/** Back from the back-forward cache: load what leaving cut off, so its section works again. */
+function retryModules() {
+  for (const url of cutOff) {
+    cutOff.delete(url);
+    load(url);
+  }
 }
 
 const lazyObserver =
