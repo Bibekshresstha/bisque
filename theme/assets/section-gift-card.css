@@ -2,8 +2,9 @@
 .gift {
   display: grid;
   min-height: 100svh;
-  place-items: center;
-  padding: var(--space-5) var(--gutter);
+  /* Top-aligned, not centred: a centred card moves as a whole when the web fonts change its height. */
+  place-items: start center;
+  padding: clamp(var(--space-5), 10vh, var(--space-6)) var(--gutter) var(--space-5);
 }
 .gift__card {
   display: grid;
@@ -88,6 +89,17 @@
   background: #fff;
   border-radius: var(--radius);
 }
+/* The QR code is drawn by script after load: keep its room so nothing below it moves. Without
+   JavaScript there is no QR code and no copy or print button. */
+.js .gift__qr {
+  min-width: calc(120px + 2 * var(--space-2));
+  min-height: calc(120px + 2 * var(--space-2));
+}
+.no-js .gift__qr,
+.no-js .gift [data-copy-code],
+.no-js .gift [data-print] {
+  display: none;
+}
 .gift__qr img,
 .gift__qr canvas {
   display: block;
@@ -99,6 +111,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+/* On a phone the buttons are stacked whatever the font's width, so they never re-wrap when it loads. */
+@media (max-width: 539px) {
+  .gift__actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 .gift__wallet img {
   display: block;

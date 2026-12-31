@@ -5,6 +5,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="canonical" href="{{ canonical_url }}">
+    {%- if settings.favicon != blank -%}
+      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 64, height: 64 }}">
+    {%- else -%}
+      <link rel="icon" type="image/svg+xml" href="{{ 'favicon.svg' | asset_url }}">
+    {%- endif -%}
     {%- assign gift_value = gift_card.initial_value | money_without_trailing_zeros -%}
     <title>{{ 'gift_cards.issued.title' | t: value: gift_value, shop: shop.name | escape }}</title>
     <meta name="robots" content="noindex">
@@ -12,16 +17,36 @@
     {%- liquid
       assign heading_font = settings.type_heading_font
       assign body_font = settings.type_body_font
+      assign body_medium = body_font | font_modify: 'weight', '500'
     -%}
+    {%- unless heading_font.system? -%}
+      {{ heading_font | font_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: true }}
+    {%- endunless -%}
+    {%- unless body_font.system? -%}
+      {{ body_font | font_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: true }}
+    {%- endunless -%}
+    <script>
+      document.documentElement.className = document.documentElement.className.replace('no-js', 'js');
+    </script>
     {% style %}
       {{ heading_font | font_face: font_display: 'swap' }}
       {{ body_font | font_face: font_display: 'swap' }}
+      {{ body_medium | font_face: font_display: 'swap' }}
+      {% render 'font-fallbacks', heading_font: heading_font, body_font: body_font %}
       :root {
-        --font-heading: {{ heading_font.family }}, {{ heading_font.fallback_families }};
-        --font-body: {{ body_font.family }}, {{ body_font.fallback_families }};
+        --font-heading: {{ heading_font.family }}, 'Bisque heading fallback', {{ heading_font.fallback_families }};
+        --font-heading-weight: {{ heading_font.weight }};
+        --font-body: {{ body_font.family }}, 'Bisque body fallback', {{ body_font.fallback_families }};
+        --font-body-weight: {{ body_font.weight }};
+        --heading-scale: {{ settings.heading_scale | divided_by: 100.0 }};
+        --body-scale: {{ settings.body_scale | divided_by: 100.0 }};
         --page-width: {{ settings.page_width }}px;
         --media-backdrop: {{ settings.media_backdrop }};
-        --radius-button: 3px;
+        {%- case settings.button_shape -%}
+          {%- when 'square' -%}--radius-button: 0;
+          {%- when 'pill' -%}--radius-button: 999px;
+          {%- else -%}--radius-button: 3px;
+        {%- endcase %}
       }
       {% for scheme in settings.color_schemes -%}
         {%- assign s = scheme.settings -%}
@@ -82,7 +107,7 @@
         <div class="gift__code">
           <label class="gift__code-label" for="GiftCardCode">{{ 'gift_cards.issued.code' | t }}</label>
           <input class="gift__code-value" id="GiftCardCode" type="text" value="{{ code }}" readonly>
-          <button type="button" class="button button--secondary button--small" data-copy-code hidden>{{ 'gift_cards.issued.copy' | t }}</button>
+          <button type="button" class="button button--secondary button--small" data-copy-code>{{ 'gift_cards.issued.copy' | t }}</button>
           <p class="gift__copied visually-hidden" role="status" data-copy-status></p>
         </div>
 
@@ -95,7 +120,7 @@
             </a>
           {%- endif -%}
           <a class="button" href="{{ shop.url }}">{{ 'gift_cards.issued.shop_link' | t }}</a>
-          <button type="button" class="button button--secondary" data-print hidden>{{ 'gift_cards.issued.print' | t }}</button>
+          <button type="button" class="button button--secondary" data-print>{{ 'gift_cards.issued.print' | t }}</button>
         </div>
       </div>
     </main>
@@ -110,8 +135,9 @@
         field.addEventListener('focus', function () { field.select(); });
         var copy = document.querySelector('[data-copy-code]');
         var status = document.querySelector('[data-copy-status]');
+        // The copy and print buttons show as soon as JavaScript runs (no shift); copy needs the clipboard API.
+        if (copy && !navigator.clipboard) copy.hidden = true;
         if (copy && navigator.clipboard) {
-          copy.hidden = false;
           copy.addEventListener('click', function () {
             navigator.clipboard.writeText(field.value).then(function () {
               status.textContent = {{ 'gift_cards.issued.copied' | t | json }};
@@ -120,7 +146,6 @@
         }
         var print = document.querySelector('[data-print]');
         if (print) {
-          print.hidden = false;
           print.addEventListener('click', function () { window.print(); });
         }
       });

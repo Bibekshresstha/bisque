@@ -37,6 +37,11 @@ describe('rendering the theme', () => {
     expect(html).toContain('data-identifier="demo-gift-card"');
     expect(html).toContain('src="/vendor/shopify/vendor/qrcode.js" defer');
     expect(html).toContain('<dd>December 1, 2027</dd>');
+    // Same favicon, font preloads and size-matched fallback faces as the layout, so nothing jumps.
+    expect(html).toContain('rel="icon" type="image/svg+xml"');
+    expect(html).toMatch(/rel="preload" as="font"/);
+    expect(html).toContain("'Bisque body fallback'");
+    expect(html).toMatch(/data-copy-code>/);
     // Only the demo bar is added: no header, no footer, no cart drawer.
     expect(html).toContain('Theme demo rendered outside Shopify');
     expect(html).not.toMatch(/class="header[\s"]|id="CartDrawer"/);
