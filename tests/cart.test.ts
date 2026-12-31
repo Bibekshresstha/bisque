@@ -80,6 +80,27 @@ describe('AJAX Cart API', () => {
     expect(body.sections['cart-drawer']).not.toContain('_ref');
   });
 
+  it('names each line\'s controls with the options that tell it apart', async () => {
+    const [first, second] = store.product('intro-to-the-wheel')!.variants;
+    const response = await postJson('/cart/add.js', {
+      items: [{ id: first.id, quantity: 1 }, { id: second.id, quantity: 1 }, { id: mug, quantity: 1 }],
+      sections: 'cart-drawer',
+      sections_url: '/',
+    });
+    const drawer = ((await response.json()) as { sections: Record<string, string> }).sections['cart-drawer'];
+    const names = [...drawer.matchAll(/<span class="visually-hidden">((?:One more|One fewer|Remove) [^<]*)<\/span>|<label class="visually-hidden"[^>]*>(Quantity of [^<]*)<\/label>/g)].map(
+      (match) => match[1] ?? match[2],
+    );
+    expect(names).toHaveLength(12);
+    expect(new Set(names).size).toBe(12);
+    expect(names).toContain(`One more Intro to the Wheel, ${first.title}`);
+    expect(names).toContain(`Quantity of Intro to the Wheel, ${second.title}`);
+    expect(names).toContain(`Remove Intro to the Wheel, ${second.title}`);
+    // Only options with a choice are named: the mug's glaze, never a lone "Default Title".
+    expect(names).toContain(`One fewer Everyday Mug, ${store.product('everyday-mug')!.variants[0].title}`);
+    expect(names.join('|')).not.toContain('Default Title');
+  });
+
   it('answers 422/404 JSON errors like Shopify', async () => {
     const response = await postJson('/cart/add.js', { id: 12345, quantity: 1 });
     expect(response.status).toBe(404);
