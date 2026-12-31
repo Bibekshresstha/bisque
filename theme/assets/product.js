@@ -133,6 +133,36 @@ function canDraw3D() {
   return drawsWebGL;
 }
 
+/** The URL a model poster uses: Shopify prints the 960 px picture (image_size 1024x), so take the
+    first srcset candidate that wide, else the widest. */
+function posterUrl(image) {
+  const candidates = (image.getAttribute('srcset') || '')
+    .split(',')
+    .map((entry) => entry.trim().split(/\s+/))
+    .filter(([url]) => url)
+    .map(([url, width]) => ({ url, width: Number.parseInt(width, 10) || 0 }))
+    .sort((a, b) => a.width - b.width);
+  return (candidates.find((candidate) => candidate.width >= 960) || candidates.at(-1))?.url || image.getAttribute('src');
+}
+
+/** The model's plate and its poster show the glaze the shopper picked. The poster is what the viewer
+    paints until the model has loaded, so a Celadon poster would flash before an Ash pot. */
+function glazeModelPlates(scope, photo) {
+  const poster = posterUrl(photo);
+  for (const plate of scope.querySelectorAll('.product__plate-item--model .product__plate')) {
+    const image = plate.querySelector(':scope > img');
+    if (image && image !== photo) {
+      for (const name of ['srcset', 'src', 'width', 'height', 'alt']) {
+        const value = photo.getAttribute(name);
+        if (value !== null) image.setAttribute(name, value);
+      }
+    }
+    if (!poster) continue;
+    plate.querySelector('[data-model-template]')?.content.querySelector('model-viewer')?.setAttribute('poster', poster);
+    plate.querySelector(':scope > model-viewer')?.setAttribute('poster', poster);
+  }
+}
+
 function openModel(button) {
   const plate = button.closest('.product__plate');
   const template = plate?.querySelector('[data-model-template]');
@@ -205,6 +235,8 @@ function setupMedia() {
       list.prepend(item);
     }
     if (list && list.scrollLeft > 0) list.scrollTo({ left: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    const photo = item?.querySelector('img');
+    if (photo) glazeModelPlates(scope, photo);
     for (const viewer of scope.querySelectorAll('model-viewer')) applyGlaze(viewer, variant.glaze);
   });
 

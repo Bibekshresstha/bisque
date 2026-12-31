@@ -208,6 +208,27 @@ test('the 3D plate fits the screen and opens in view', async ({ page, isMobile }
   await expect.poll(async () => (await fits()).inView).toBe(true);
 });
 
+test('the model plate and its poster follow the glaze', async ({ page }) => {
+  // The poster stayed Celadon after picking Ash, so Celadon flashed before the Ash model loaded.
+  await page.goto('/products/bud-vase');
+  const info = page.locator('.product__info');
+  const plate = page.locator('.product__plate-item--model .product__plate');
+  const templatePoster = () =>
+    plate.evaluate((el) => el.querySelector('template')?.content.querySelector('model-viewer')?.getAttribute('poster') ?? '');
+  expect(await templatePoster()).toMatch(/bud-vase--celadon/);
+  await info.locator('label', { hasText: 'Ash' }).first().click();
+  await expect(plate.locator(':scope > img')).toHaveAttribute('src', /bud-vase--ash/);
+  await expect(plate.locator(':scope > img')).toHaveAttribute('alt', /Ash/);
+  expect(await templatePoster()).toMatch(/bud-vase--ash-960\.webp/);
+
+  await plate.scrollIntoViewIfNeeded();
+  await plate.getByRole('button', { name: 'Turn it in 3D' }).click();
+  const viewer = plate.locator('model-viewer');
+  await expect(viewer).toHaveAttribute('poster', /bud-vase--ash/);
+  await info.locator('label', { hasText: 'Tenmoku' }).first().click();
+  await expect(viewer).toHaveAttribute('poster', /bud-vase--tenmoku/);
+});
+
 test('without WebGL the photo stays and a note replaces Turn it in 3D', async ({ page }) => {
   // The viewer used to open as an empty beige tile and log "Error creating WebGL context".
   await page.addInitScript(() => {
