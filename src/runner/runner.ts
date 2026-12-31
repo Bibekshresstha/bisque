@@ -34,6 +34,7 @@ import {
   BlogsDrop,
   CollectionsDrop,
   DropFactory,
+  imageFileUrl,
   LinklistsDrop,
   MetaobjectsDrop,
   pageDrop,
@@ -159,10 +160,10 @@ export class Runner {
         return this.page(url, match.route, cart, Boolean(cookieCart));
       case 'product-json': {
         const product = new DropFactory(this.store).product(match.handle);
-        return product ? this.json(product.toJSON(), 200, CACHE_PUBLIC) : this.json({ status: 404, message: 'Not found' }, 404, CACHE_PUBLIC);
+        return product ? this.json(product.toJSON(this.site), 200, CACHE_PUBLIC) : this.json({ status: 404, message: 'Not found' }, 404, CACHE_PUBLIC);
       }
       case 'cart-json':
-        return this.json(new CartDrop(cart, new DropFactory(this.store)).toJSON(), 200, CACHE_PRIVATE);
+        return this.json(new CartDrop(cart, new DropFactory(this.store)).toJSON(this.site), 200, CACHE_PRIVATE);
       case 'cart-add':
       case 'cart-change':
       case 'cart-update':
@@ -231,7 +232,7 @@ export class Runner {
     const factory = new DropFactory(this.store, Number.isFinite(variantParam) && variantParam > 0 ? variantParam : null, currentPath);
     const resolve: ResolveContext = { factory, theme: this.theme };
     const shop = this.store.catalog.shop;
-    const state: RenderState = { preloads: [] };
+    const state: RenderState = { preloads: [], host: new URL(this.site).host };
 
     let status = 200;
     let template = 'index';
@@ -706,10 +707,10 @@ export class Runner {
     let payload: Record<string, unknown>;
     if (added) {
       const keys = new Set(added.map((line) => `${line.variantId}:${JSON.stringify(line.properties)}`));
-      const items = cartDrop.items.filter((item) => keys.has(`${item.variant_id}:${JSON.stringify(item.properties)}`)).map((item) => item.toJSON());
+      const items = cartDrop.items.filter((item) => keys.has(`${item.variant_id}:${JSON.stringify(item.properties)}`)).map((item) => item.toJSON(this.site));
       payload = Array.isArray(body.items) ? { items } : { ...(items[0] ?? {}) };
     } else {
-      payload = cartDrop.toJSON();
+      payload = cartDrop.toJSON(this.site);
     }
 
     const sections = typeof body.sections === 'string' ? body.sections.split(',') : Array.isArray(body.sections) ? (body.sections as string[]) : [];
@@ -775,8 +776,8 @@ export class Runner {
           type: product.type,
           tags: product.tags,
           body: product.description,
-          image: image ? `https:${image.src}` : null,
-          featured_image: image ? { url: `https:${image.src}`, alt: image.alt, width: image.width, height: image.height, aspect_ratio: image.aspect_ratio } : null,
+          image: image ? imageFileUrl(image, this.site) : null,
+          featured_image: image ? { url: imageFileUrl(image, this.site), alt: image.alt, width: image.width, height: image.height, aspect_ratio: image.aspect_ratio } : null,
         },
       ];
     });

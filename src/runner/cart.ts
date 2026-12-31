@@ -6,6 +6,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Drop } from 'liquidjs';
 import { ImageDrop } from '../shim/drops.js';
+import { imageFileUrl, siteOf } from './objects.js';
 import type { DropFactory, ProductDrop, VariantDrop } from './objects.js';
 import type { Store } from './store.js';
 
@@ -271,8 +272,9 @@ export class LineItemDrop extends Drop {
     return false;
   }
 
-  toJSON() {
+  toJSON(site?: unknown) {
     const image = this.image;
+    const base = siteOf(site);
     return {
       id: this.id,
       properties: this.properties,
@@ -298,9 +300,9 @@ export class LineItemDrop extends Drop {
       final_line_price: this.final_line_price,
       url: this.url,
       featured_image: image
-        ? { aspect_ratio: image.aspect_ratio, alt: image.alt, height: image.height, url: `https:${image.src.replace(/^https?:/, '')}`, width: image.width }
+        ? { aspect_ratio: image.aspect_ratio, alt: image.alt, height: image.height, url: imageFileUrl(image, base), width: image.width }
         : null,
-      image: image ? `https:${image.src.replace(/^https?:/, '')}` : null,
+      image: image ? imageFileUrl(image, base) : null,
       handle: this.product.handle,
       requires_shipping: true,
       product_type: this.product.type,
@@ -366,7 +368,7 @@ export class CartDrop extends Drop {
     return this.items.length === 0;
   }
 
-  toJSON() {
+  toJSON(site?: unknown) {
     return {
       token: this.token,
       note: this.note || null,
@@ -376,7 +378,7 @@ export class CartDrop extends Drop {
       total_discount: 0,
       total_weight: 0,
       item_count: this.item_count,
-      items: this.items.map((item) => item.toJSON()),
+      items: this.items.map((item) => item.toJSON(siteOf(site))),
       requires_shipping: this.requires_shipping,
       currency: this.currency.iso_code,
       items_subtotal_price: this.items_subtotal_price,

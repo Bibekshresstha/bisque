@@ -76,6 +76,35 @@ describe('rendering the theme', () => {
     expect(html).not.toMatch(/\/cdn\/images\/[a-z0-9-]+\.webp["\s]/);
   });
 
+  it('prints image URLs like Shopify: protocol-relative on the CDN host, so https: + image_url is a real URL', async () => {
+    const host = new URL(BASE).host;
+    const html = await (await get('/products/bud-vase')).text();
+    const og = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? '';
+    expect(og.startsWith(`https://${host}/`), og).toBe(true);
+    expect(og).toMatch(/\/cdn\/images\/bud-vase--[a-z-]+-1200\.webp\?v=[0-9a-f]{10}$/);
+    expect(html).not.toContain('https:/cdn');
+    // srcset candidates and the preload carry the same host.
+    const srcset = /srcset="([^"]+)"/.exec(html)?.[1] ?? '';
+    for (const candidate of srcset.split(', ')) expect(candidate.startsWith(`//${host}/cdn/images/`), candidate).toBe(true);
+    expect(html).toMatch(new RegExp(`<link rel="preload" as="image" href="//${host.replace('.', '\\.')}/cdn/images/[^"]+" imagesrcset="//`));
+    // The JSON endpoints print absolute URLs of files that exist (the pre-sized WebP, not the .jpg original).
+    const product = (await (await get('/products/bud-vase.js')).json()) as { featured_image: string; variants: Array<{ featured_image: { src: string } }> };
+    expect(product.featured_image).toMatch(new RegExp(`^//${host}/cdn/images/bud-vase--[a-z-]+-1440\\.webp\\?v=`));
+    expect(product.variants[0].featured_image.src.startsWith(`https://${host}/cdn/images/`)).toBe(true);
+    const added = (await (await postJson('/cart/add.js', { id: sampleVariant('bud-vase'), quantity: 1 })).json()) as { image: string };
+    expect(added.image).toMatch(new RegExp(`^https://${host}/cdn/images/[a-z0-9-]+\\.webp\\?v=`));
+  });
+
+  it('features a second piece on home with its 3D model and a poster from the CDN', async () => {
+    const host = new URL(BASE).host;
+    const html = await (await get('/')).text();
+    const section = html.slice(html.indexOf('section-featured-product'));
+    expect(section).toContain('Footed Planter');
+    const viewer = /<model-viewer [^>]*>/.exec(section)?.[0] ?? '';
+    expect(viewer).toMatch(/src="\/cdn\/models\/footed-planter\.glb\?v=[0-9a-f]{10}"/);
+    expect(viewer).toMatch(new RegExp(`poster="//${host}/cdn/images/footed-planter--[a-z-]+-960\\.webp\\?v=[0-9a-f]{10}"`));
+  });
+
   it('shows per-variant sizes on the footed planter', async () => {
     const html = await (await get('/products/footed-planter')).text();
     expect(html).toContain('data-spec="height"');

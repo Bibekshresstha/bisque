@@ -40,7 +40,12 @@ export type ShimEnvironment = {
 };
 
 /** Per-render state the filters write to (preloads collected for content_for_header). */
-export type RenderState = { preloads: string[] };
+export type RenderState = { preloads: string[]; host?: string };
+
+/** Shopify's image_url returns a protocol-relative CDN URL (//cdn.shopify.com/…); the demo's CDN is its own host. */
+function cdnUrl(url: string, state: RenderState | null): string {
+  return state?.host && url.startsWith('/') && !url.startsWith('//') ? `//${state.host}${url}` : url;
+}
 
 function renderState(self: FilterThis | undefined): RenderState | null {
   const state = self?.context?.globals as { __state?: RenderState } | undefined;
@@ -106,7 +111,7 @@ export function outputSize(
   return { width: image.width, height: image.height };
 }
 
-export function imageUrl(input: unknown, named: Record<string, unknown>): ImageUrlDrop | string {
+export function imageUrl(input: unknown, named: Record<string, unknown>, state: RenderState | null = null): ImageUrlDrop | string {
   const image = imageFrom(input);
   const src = image?.src ?? (typeof input === 'string' ? input : '');
   if (!src) return '';
@@ -115,7 +120,7 @@ export function imageUrl(input: unknown, named: Record<string, unknown>): ImageU
   const crop = typeof named.crop === 'string' ? named.crop : null;
   const size = outputSize(image, width, height, width && height ? crop : null);
   const url = localImageUrl(src, size.width, image?.width ?? null) ?? withParams(src, { width, height, crop: width && height ? crop : null });
-  return new ImageUrlDrop(url, { image, width: size.width, height: size.height, crop });
+  return new ImageUrlDrop(cdnUrl(url, state), { image, width: size.width, height: size.height, crop });
 }
 
 export function imageTag(input: unknown, named: Record<string, unknown>, state: RenderState | null): string {
@@ -145,7 +150,7 @@ export function imageTag(input: unknown, named: Record<string, unknown>, state: 
             params.height = Math.round(width * ratio);
             params.crop = drop?.info.crop ?? null;
           }
-          return `${localImageUrl(baseSrc, width, image?.width ?? null) ?? withParams(baseSrc, params)} ${width}w`;
+          return `${cdnUrl(localImageUrl(baseSrc, width, image?.width ?? null) ?? withParams(baseSrc, params), state)} ${width}w`;
         })
         .join(', ');
     }
@@ -332,12 +337,12 @@ function jsonReplacer(_key: string, value: unknown): unknown {
 type ModelLike = { media_type: string; id: number; alt: string; sources: Array<{ url: string; format: string }>; preview_image: ImageDrop | null };
 
 /** Shopify's model_viewer_tag: a <model-viewer> element with alt, poster and camera-controls; named args add or override attributes. */
-export function modelViewerTag(input: unknown, named: Record<string, unknown>): string {
+export function modelViewerTag(input: unknown, named: Record<string, unknown>, state: RenderState | null = null): string {
   const model = input as ModelLike | null;
   if (!model || model.media_type !== 'model') return '';
   const source = model.sources.find((entry) => entry.format === 'glb') ?? model.sources[0];
   const preview = model.preview_image;
-  const poster = preview ? (localImageUrl(preview.src, 960, preview.width) ?? withParams(preview.src, { width: 960 })) : null;
+  const poster = preview ? cdnUrl(localImageUrl(preview.src, 960, preview.width) ?? withParams(preview.src, { width: 960 }), state) : null;
   const { image_size: _imageSize, ...rest } = named;
   void _imageSize;
   const attributes: Record<string, unknown> = {
@@ -357,11 +362,15 @@ export function registerShopifyFilters(engine: Liquid, environment: ShimEnvironm
   const reg = (name: string, fn: (this: FilterThis, input: unknown, ...args: FilterArg[]) => unknown) =>
     engine.registerFilter(name, fn as never);
 
-  reg('image_url', (input, ...args) => imageUrl(input, splitArgs(args).named));
+  reg('image_url', function (input, ...args) {
+    return imageUrl(input, splitArgs(args).named, renderState(this));
+  });
   reg('image_tag', function (input, ...args) {
     return imageTag(input, splitArgs(args).named, renderState(this));
   });
-  reg('model_viewer_tag', (input, ...args) => modelViewerTag(input, splitArgs(args).named));
+  reg('model_viewer_tag', function (input, ...args) {
+    return modelViewerTag(input, splitArgs(args).named, renderState(this));
+  });
   // Accelerated checkout buttons come from Shopify's checkout, which the demo has none of.
   reg('payment_button', () => '');
   reg('placeholder_svg_tag', (name, className) => placeholderSvg(String(name ?? 'image'), className ? String(className) : ''));

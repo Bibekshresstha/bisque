@@ -5,10 +5,33 @@
  */
 import { Drop } from 'liquidjs';
 import type { Catalog, CatalogCollection, CatalogMedia, CatalogProduct, CatalogVariant, MetafieldValue } from '../catalog/types.js';
+import { localImageUrl } from '../catalog/images.js';
 import { ColorDrop, ImageDrop } from '../shim/drops.js';
 import type { ContentArticle, ContentPage, MenuLink, Store } from './store.js';
 
 export const SITE_URL = 'https://bisque-sthbibek.vercel.app';
+
+/** The site a JSON endpoint was asked for (JSON.stringify passes toJSON a key, so anything else means the default). */
+export function siteOf(site: unknown): string {
+  return typeof site === 'string' && /^https?:\/\//.test(site) ? site : SITE_URL;
+}
+
+/** A demo path as Shopify's JSON prints image URLs: absolute, on the demo's own host (Shopify's is its CDN). */
+export function absoluteUrl(src: string, site: string): string {
+  if (/^https?:\/\//.test(src)) return src;
+  if (src.startsWith('//')) return `${new URL(site).protocol}${src}`;
+  return `${new URL(site).origin}${src.startsWith('/') ? '' : '/'}${src}`;
+}
+
+/** An image's full-size file as an absolute URL (the demo serves pre-sized WebP files, not the .jpg originals). */
+export function imageFileUrl(image: { src: string; width: number }, site: string): string {
+  return absoluteUrl(localImageUrl(image.src, image.width, image.width) ?? image.src, site);
+}
+
+/** Protocol-relative, as product.js prints featured_image and images (//cdn.shopify.com/… on Shopify). */
+function hostRelativeUrl(image: { src: string; width: number }, site: string): string {
+  return imageFileUrl(image, site).replace(/^https?:/, '');
+}
 
 /** Shared per-request cache, so the same product is one drop per render. */
 export class DropFactory {
@@ -196,7 +219,8 @@ export class VariantDrop extends Drop {
     return new MetafieldsDrop(this.parent.factory, this.variant.metafields ?? {});
   }
 
-  toJSON() {
+  toJSON(site?: unknown) {
+    const base = siteOf(site);
     return {
       id: this.id,
       title: this.title,
@@ -208,7 +232,7 @@ export class VariantDrop extends Drop {
       option1: this.option1,
       option2: this.option2,
       option3: this.option3,
-      featured_image: this.image ? this.image.toJSON() : null,
+      featured_image: this.image ? { ...this.image.toJSON(), src: imageFileUrl(this.image, base) } : null,
     };
   }
 }
@@ -421,7 +445,8 @@ export class ProductDrop extends Drop {
   }
 
   /** /products/handle.js shape. */
-  toJSON() {
+  toJSON(site?: unknown) {
+    const base = siteOf(site);
     return {
       id: this.id,
       title: this.title,
@@ -437,10 +462,10 @@ export class ProductDrop extends Drop {
       price_varies: this.price_varies,
       compare_at_price: this.compare_at_price,
       url: this.url,
-      featured_image: this.featured_image?.src ?? null,
-      images: this.images.map((image) => image.src),
+      featured_image: this.featured_image ? hostRelativeUrl(this.featured_image, base) : null,
+      images: this.images.map((image) => hostRelativeUrl(image, base)),
       options: this.source.options.map((option, index) => ({ name: option.name, position: index + 1, values: option.values })),
-      variants: this.variants.map((variant) => variant.toJSON()),
+      variants: this.variants.map((variant) => variant.toJSON(base)),
     };
   }
 }
