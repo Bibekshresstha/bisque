@@ -70,8 +70,17 @@
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-lg);
+  font-size: min(var(--text-lg), 5vw);
   letter-spacing: 0.06em;
+}
+/* On a phone the whole code gets the card's width and the copy button goes under it. */
+@media (max-width: 539px) {
+  .gift__code {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gift__code .button {
+    justify-self: start;
+  }
 }
 .gift__qr {
   justify-self: start;

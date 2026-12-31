@@ -16,6 +16,15 @@ describe('Shopify Liquid shim', () => {
     expect(formatMoney(123456, '{{amount_with_comma_separator}} €')).toBe('1.234,56 €');
   });
 
+  it('prints gift card codes, Shopify-hosted files and named date formats', async () => {
+    expect(await render("{{ 'abcd1234efgh5678' | format_code }}")).toBe('abcd 1234 efgh 5678');
+    expect(await render("{{ 'vendor/qrcode.js' | shopify_asset_url }}")).toBe('/vendor/shopify/vendor/qrcode.js');
+    const when = '2027-12-01T00:00:00.000Z';
+    expect(await render("{{ when | date: format: 'date' }}|{{ when | date: format: 'abbreviated_date' }}", { when })).toBe('December 1, 2027|Dec 1, 2027');
+    // A strftime string still goes to LiquidJS's date filter.
+    expect(await render("{{ when | date: '%Y-%m' }}", { when })).toBe('2027-12');
+  });
+
   it('pluralises t with count and leaves _html keys unescaped', async () => {
     expect(await render("{{ 'cart.count' | t: count: 1 }}, {{ 'cart.count' | t: count: 3 }}")).toBe('1 item, 3 items');
     expect(await render("{{ 'hello_html' | t: name: 'Tea' }}")).toBe('<b>Tea</b>');

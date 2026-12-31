@@ -282,6 +282,14 @@ function shiftLightness(input: unknown, amount: number): string {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+/** Shopify's English named date formats (the ones these codes can print). */
+const DATE_FORMATS: Record<string, string> = {
+  abbreviated_date: '%b %-d, %Y',
+  basic: '%m/%d/%Y',
+  date: '%B %-d, %Y',
+  on_date: 'on %b %-d, %Y',
+};
+
 /** The few strftime codes the theme's time_tag formats use. */
 export function strftime(input: unknown, format: string): string {
   const date = new Date(String(input ?? ''));
@@ -363,6 +371,20 @@ export function registerShopifyFilters(engine: Liquid, environment: ShimEnvironm
   reg('money_without_trailing_zeros', (input) => stripTrailingZeros(formatMoney(input, environment.moneyFormat)));
   reg('t', (key, ...args) => translate(environment, key, splitArgs(args).named));
   reg('asset_url', (filename) => environment.assetUrl(String(filename ?? '')));
+  // Files Shopify hosts for every theme (vendor/qrcode.js for gift cards). The demo serves
+  // stand-ins under /vendor/shopify/, because Shopify's copies only load on a real store.
+  reg('shopify_asset_url', (path) => `/vendor/shopify/${String(path ?? '').replace(/^\/+/, '').replace(/[^a-z0-9._/-]/gi, '')}`);
+  // Gift card codes print in groups of four: "ABCD EFGH IJKL MNOP".
+  reg('format_code', (code) => String(code ?? '').replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 '));
+  // Shopify's named, locale-aware date formats (date: format: 'date'). A strftime string still
+  // goes to LiquidJS's own date filter.
+  const liquidDate = engine.filters.date;
+  const liquidDateHandler = (typeof liquidDate === 'function' ? liquidDate : liquidDate.handler) as (this: FilterThis, ...args: unknown[]) => unknown;
+  reg('date', function (input, ...args) {
+    const format = splitArgs(args).named.format;
+    if (typeof format === 'string') return strftime(input, DATE_FORMATS[format] ?? DATE_FORMATS.date);
+    return liquidDateHandler.call(this, input, ...args);
+  });
   reg('inline_asset_content', (filename) => environment.assetContent(String(filename ?? '')) ?? '');
   reg('stylesheet_tag', (url, ...args) => {
     const media = splitArgs(args).named.media ?? 'all';

@@ -47,3 +47,27 @@ export function demoHead({ preloads, shopName, currency, cartPage }: HeadOptions
 export function demoBar(): string {
   return `<div class="bisque-demo" role="note"><span>Theme demo rendered outside Shopify</span><span aria-hidden="true">·</span><a href="${ZIP_PATH}" download>Download Bisque</a><span aria-hidden="true">·</span><a href="${GITHUB_URL}" rel="noopener">GitHub</a></div>`;
 }
+
+/** A sample gift card for /gift_cards/demo (Shopify's gift_card object; money in cents). */
+export function demoGiftCard(currency: string) {
+  return {
+    balance: 4000,
+    code: 'WHEEL4K7M2CN9X3P',
+    currency,
+    customer: null,
+    enabled: true,
+    expired: false,
+    expires_on: new Date(Date.UTC(2027, 11, 1)).toISOString(),
+    initial_value: 7500,
+    last_four_characters: '9X3P',
+    message: null,
+    pass_url: null,
+    product: null,
+    properties: {},
+    qr_identifier: 'demo-gift-card',
+    recipient: null,
+    send_on: null,
+    template_suffix: null,
+    created_at: new Date(Date.UTC(2026, 11, 1)).toISOString(),
+  };
+}

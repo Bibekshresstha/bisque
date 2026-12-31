@@ -73,6 +73,7 @@ flowchart LR
 - 3D: `model_viewer_tag` loads the same model-viewer build Shopify serves, but Shopify-XR is not available, so the AR button stays hidden in the demo. Shopify processes uploaded GLBs; whether it keeps `KHR_materials_variants` is checked at run time, and the model keeps its default glaze if not.
 - Filters, search relevance and recommendations are simple stand-ins for Search & Discovery and Shopify's recommendation engine.
 - No checkout, customer accounts, discounts or shipping rates. "Check out" lands on a page that says so. `payment_button` and `content_for_additional_checkout_buttons` print nothing, so the accelerated checkout buttons only appear on Shopify.
+- Gift card: `/gift_cards/demo` renders `gift_card.liquid` with a made-up card ($75, $40 left). Shopify draws the QR code with its own `vendor/qrcode.js`; the demo serves a labelled stand-in from `public/vendor/shopify/` instead. Named date formats (`date: format: 'date'`) use the US English patterns.
 
 ## Install on a store
 

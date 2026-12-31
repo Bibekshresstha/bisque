@@ -163,6 +163,19 @@ test('the featured planter turns in 3D in the glaze the shopper picked', async (
   await expect(page.locator('#CartDrawer .cart-line')).toContainText('Unglazed');
 });
 
+test('the gift card demo shows the code, copies it and stands in for the QR code', async ({ page, context, browserName }) => {
+  await page.goto('/gift_cards/demo');
+  await expect(page.getByRole('heading', { level: 1, name: '$75.00' })).toBeVisible();
+  await expect(page.getByLabel('Gift card code')).toHaveValue('WHEE L4K7 M2CN 9X3P');
+  await expect(page.locator('#GiftCardQr [role="img"]')).toBeVisible();
+  // The whole code fits in its box, phone or desktop, and the page never scrolls sideways.
+  expect(await page.getByLabel('Gift card code').evaluate((input: HTMLInputElement) => input.scrollWidth <= input.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Copy code' }).click();
+  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('WHEE L4K7 M2CN 9X3P');
+});
+
 test('every control is at least 24 by 24 px (WCAG 2.5.8)', async ({ page }) => {
   // Links inside a sentence are exempt; a visually hidden radio or checkbox is measured by its label.
   const smallTargets = () =>
@@ -182,7 +195,7 @@ test('every control is at least 24 by 24 px (WCAG 2.5.8)', async ({ page }) => {
       }
       return small;
     });
-  for (const path of ['/', '/collections/tableware?page=2', '/search?q=bowl', '/cart', '/products/cereal-bowl']) {
+  for (const path of ['/', '/collections/tableware?page=2', '/search?q=bowl', '/cart', '/gift_cards/demo', '/products/cereal-bowl']) {
     await page.goto(path);
     expect(await smallTargets(), path).toEqual([]);
   }

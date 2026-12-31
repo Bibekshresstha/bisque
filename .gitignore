@@ -23,7 +23,9 @@ AGENTS.md
 CLAUDE.md
 src/generated/
 public/cdn/
-public/vendor/
+# Built vendor files; the stand-ins for files Shopify hosts are kept.
+public/vendor/*
+!public/vendor/shopify/
 public/fonts/
 public/bisque-theme.zip
 media/.cache/

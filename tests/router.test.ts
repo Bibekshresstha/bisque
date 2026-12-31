@@ -10,6 +10,7 @@ describe('matchRoute', () => {
     expect(matchRoute('GET', '/pages/about')).toEqual({ type: 'page', route: { kind: 'page', handle: 'about' } });
     expect(matchRoute('GET', '/blogs/journal/two-firings')).toEqual({ type: 'page', route: { kind: 'article', blog: 'journal', handle: 'two-firings' } });
     expect(matchRoute('GET', '/blogs/journal/tagged/glazes')).toEqual({ type: 'page', route: { kind: 'blog', handle: 'journal', tag: 'glazes' } });
+    expect(matchRoute('GET', '/gift_cards/demo')).toEqual({ type: 'page', route: { kind: 'gift-card' } });
     expect(matchRoute('GET', '/nope/really')).toEqual({ type: 'page', route: { kind: 'not-found' } });
   });
 

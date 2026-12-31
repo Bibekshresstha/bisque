@@ -27,6 +27,22 @@ describe('rendering the theme', () => {
     expect(html).toContain(`--font-body: "Alegreya Sans", 'Bisque body fallback', sans-serif;`);
   });
 
+  it('renders the gift card template on its own, without the theme layout', async () => {
+    const response = await get('/gift_cards/demo');
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(html).toContain('<title>Your $75 gift card for Wedge and Wheel</title>');
+    expect(html).toContain('value="WHEE L4K7 M2CN 9X3P"');
+    expect(html).toContain('data-identifier="demo-gift-card"');
+    expect(html).toContain('src="/vendor/shopify/vendor/qrcode.js" defer');
+    expect(html).toContain('<dd>December 1, 2027</dd>');
+    // Only the demo bar is added: no header, no footer, no cart drawer.
+    expect(html).toContain('Theme demo rendered outside Shopify');
+    expect(html).not.toMatch(/class="header[\s"]|id="CartDrawer"/);
+    expect(html).not.toMatch(/Translation missing|Liquid error/);
+  });
+
   it('hands the scenes their profile and glaze data as valid JSON', async () => {
     const html = await (await get('/')).text();
     const blobs = [...html.matchAll(/<script type="application\/json" data-scene-data>([\s\S]*?)<\/script>/g)].map((match) => match[1]);

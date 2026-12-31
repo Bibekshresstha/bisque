@@ -11,6 +11,7 @@ export type PageRoute =
   | { kind: 'blog'; handle: string; tag: string | null }
   | { kind: 'article'; blog: string; handle: string }
   | { kind: 'password' }
+  | { kind: 'gift-card' }
   | { kind: 'not-found' };
 
 export type Route =
@@ -64,6 +65,8 @@ export function matchRoute(method: string, pathname: string): Route {
 
   if (path === '/') return { type: 'page', route: { kind: 'index' } };
   if (path === '/password') return { type: 'page', route: { kind: 'password' } };
+  // Shopify serves gift cards from checkout; the demo shows the theme's gift_card template with a sample card.
+  if (path === '/gift_cards/demo') return { type: 'page', route: { kind: 'gift-card' } };
   if (path === '/sitemap.xml') return { type: 'sitemap' };
   if (path === '/robots.txt') return { type: 'robots' };
   if (path === '/search') return { type: 'page', route: { kind: 'search' } };

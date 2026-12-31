@@ -25,7 +25,7 @@ import {
   type AddItem,
   type CartState,
 } from './cart.js';
-import { demoBar, demoHead } from './demo.js';
+import { demoBar, demoGiftCard, demoHead } from './demo.js';
 import { applyFilters, buildFilters, parseFilters, SEARCH_SORT_OPTIONS, SORT_OPTIONS, sortProducts } from './listing.js';
 import {
   AllProductsDrop,
@@ -388,6 +388,12 @@ export class Runner {
         template = pageType = 'password';
         title = shop.name;
         break;
+      case 'gift-card':
+        template = pageType = 'gift_card';
+        objects.gift_card = demoGiftCard(shop.currency);
+        title = shop.name;
+        description = null;
+        break;
       case 'not-found':
         notFound();
         break;
@@ -613,6 +619,24 @@ export class Runner {
     if (template?.layout === false) context.layout = null;
     else if (typeof template?.layout === 'string') context.layout = template.layout;
 
+    const head = () =>
+      demoHead({
+        preloads: context.state.preloads,
+        shopName: this.store.catalog.shop.name,
+        currency: this.store.catalog.shop.currency,
+        cartPage: context.route.kind === 'cart',
+      });
+    // A Liquid template (gift_card.liquid) renders whole; with {% layout none %} it is the full page.
+    const liquidSource = template ? undefined : this.theme.file(`templates/${context.templateName}.liquid`);
+    if (liquidSource !== undefined) {
+      const page = await this.engine.render(this.parse(liquidSource), {}, { globals: { ...context.globals, content_for_header: head() } });
+      const layout = context.layout ? this.theme.layout(context.layout) : null;
+      const html = layout
+        ? await this.engine.render(this.parse(layout), {}, { globals: { ...context.globals, content_for_layout: page, content_for_header: head() } })
+        : page;
+      return html.replace(/<body([^>]*)>/, (tag: string) => `${tag}${demoBar()}`);
+    }
+
     const parts: string[] = [];
     for (const item of this.templateEntries(context)) {
       parts.push(await this.renderSectionInstance(context, item.entry.type, item.id, item.entry, item.index, 'template'));
@@ -621,14 +645,8 @@ export class Runner {
     if (!context.layout) return content;
     const layout = this.theme.layout(context.layout);
     if (!layout) return content;
-    const head = demoHead({
-      preloads: context.state.preloads,
-      shopName: this.store.catalog.shop.name,
-      currency: this.store.catalog.shop.currency,
-      cartPage: context.route.kind === 'cart',
-    });
     const html = await this.engine.render(this.parse(layout), {}, {
-      globals: { ...context.globals, content_for_layout: content, content_for_header: head },
+      globals: { ...context.globals, content_for_layout: content, content_for_header: head() },
     });
     return html.replace(/<body([^>]*)>/, (tag: string) => `${tag}${demoBar()}`);
   }
