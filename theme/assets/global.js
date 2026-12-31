@@ -68,7 +68,7 @@ export function applySections(sections) {
   if (focusedId && document.activeElement === document.body) document.getElementById(focusedId)?.focus();
 }
 
-async function cartRequest(path, body) {
+async function cartRequest(path, body, { quiet = false } = {}) {
   const sections = cartSectionIds();
   const response = await fetch(`${root}${path}`, {
     method: 'POST',
@@ -80,7 +80,7 @@ async function cartRequest(path, body) {
     throw new Error(json.description || json.message || strings.cartError || 'Cart error');
   }
   applySections(json.sections);
-  bumpCount();
+  if (!quiet) bumpCount();
   document.dispatchEvent(new CustomEvent('cart:updated', { detail: json }));
   return json;
 }
@@ -109,10 +109,64 @@ function bumpCount() {
   count.classList.add('is-bumped');
 }
 
+/* ---------- Cart changes still on their way when the last page closed ---------- */
+// cart-items.js sends them with keepalive as the page goes and keeps a copy here. That request
+// can reach the cart after this page has asked for its cart sections (on a busy host another
+// server answers first), and the drawer would show the old amounts until the next change.
+// Quantities are absolute, so sending them again is harmless: send them first, render from
+// that answer, then forget them. Only for the next page: a copy older than this is stale.
+const PENDING_CART = 'bisque:pending-cart';
+const PENDING_FOR = 15000;
+
+/** Keeps changes the cart has not confirmed for the next page (called at pagehide). */
+export function keepPendingCart(body) {
+  try {
+    sessionStorage.setItem(PENDING_CART, JSON.stringify({ at: Date.now(), ...body }));
+  } catch {
+    /* storage off (private mode): the keepalive request still goes */
+  }
+}
+
+function forgetPendingCart() {
+  try {
+    sessionStorage.removeItem(PENDING_CART);
+  } catch {
+    /* storage off */
+  }
+}
+
+async function restorePendingCart() {
+  let saved = null;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(PENDING_CART) || 'null');
+  } catch {
+    /* storage off or a broken copy */
+  }
+  if (!saved) return;
+  const { at, updates, note } = saved;
+  const body = {};
+  if (updates && typeof updates === 'object' && Object.keys(updates).length) body.updates = updates;
+  if (typeof note === 'string') body.note = note;
+  if (!(Date.now() - at < PENDING_FOR) || Object.keys(body).length === 0) {
+    forgetPendingCart();
+    return;
+  }
+  try {
+    await cartRequest('cart/update.js', body, { quiet: true });
+    forgetPendingCart();
+  } catch (error) {
+    // The cart answered and refused (a line gone in another tab): its state wins. A request
+    // that never got an answer leaves the copy for the next page.
+    if (!(error instanceof TypeError)) forgetPendingCart();
+  }
+}
+const restoring = restorePendingCart();
+
 // Public hook: apps (and the demo runner) dispatch this after changing the cart themselves.
-// It runs on load, so a quick Back can cancel it: the cart simply stays as rendered.
+// It runs on load, so a quick Back can cancel it: the cart simply stays as rendered. It waits for
+// any change carried over from the last page, so an older answer never paints over a newer one.
 document.addEventListener('cart:refresh', () => {
-  cart.refresh().catch(() => {});
+  restoring.then(() => cart.refresh()).catch(() => {});
 });
 
 /* ---------- Dialogs: menu drawer, cart drawer, search ---------- */

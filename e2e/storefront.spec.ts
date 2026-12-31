@@ -100,6 +100,33 @@ test.describe('cart changes', () => {
     await page.goto('/collections/vases');
     await expect.poll(() => lines(page)).toEqual(['bud-vase x4']);
   });
+
+  test('+ then Close and reload keeps the new amount, even when the change lands late', async ({ page }) => {
+    await page.goto('/products/bud-vase');
+    await page.locator('.product__info').getByRole('button', { name: 'Add to cart' }).click();
+    const drawer = page.locator('#CartDrawer');
+    await expect(drawer.locator('.cart-line')).toHaveCount(1);
+
+    // On Vercel the change sent as the page goes can reach the cart after the next page has
+    // asked for its cart (another function instance answers first). Make the old page's
+    // requests land never, the far end of late: its change.js waits until the reload cancels
+    // it, and the keepalive request it sends while leaving goes nowhere (Playwright can't hold
+    // a keepalive request, so the page's fetch drops it).
+    await page.route('**/cart/change.js', () => {});
+    await page.evaluate(() => {
+      const send = window.fetch;
+      window.fetch = (input, init) => (init?.keepalive ? new Promise<Response>(() => {}) : send(input, init));
+    });
+    await drawer.getByRole('button', { name: 'One more Bud Vase' }).click();
+    await drawer.getByRole('button', { name: 'Close' }).click();
+    await page.reload();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+    await page.locator('#CartLink').click();
+    await expect(drawer.getByRole('spinbutton', { name: 'Quantity of Bud Vase' })).toHaveValue('2');
+    await expect(page.locator('#CartLink .cart-count')).toHaveText('2');
+    expect(await lines(page)).toEqual(['bud-vase x2']);
+  });
 });
 
 test('books a seat on a wheel class', async ({ page }) => {

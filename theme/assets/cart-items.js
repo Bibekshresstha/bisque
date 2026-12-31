@@ -4,9 +4,10 @@
    Changes name their line by its key, not its number: line numbers shift when an earlier line
    goes, so a debounced "+" on line 2 sent after "Remove" on line 1 would change the wrong pot.
    Every change goes through one queue, so no two requests overlap; anything still waiting is
-   sent before the shopper follows a link or checks out, and with keepalive when the page is
-   left any other way. */
-import { cart, defineElement, isLeaving, toast } from '@theme/global';
+   sent when the drawer closes and before the shopper follows a link or checks out, and with
+   keepalive when the page is left any other way (with a copy the next page sends again, in
+   case the keepalive request lands after that page has read the cart). */
+import { cart, defineElement, isLeaving, keepPendingCart, toast } from '@theme/global';
 
 const root = (window.theme?.routes?.root || '/').replace(/\/?$/, '/');
 const STEP_DELAY = 350;
@@ -43,7 +44,13 @@ async function sendLine(key, quantity) {
   try {
     await cart.change(key, quantity);
   } catch (error) {
-    // The line may already be gone (another tab). The cart's own state wins.
+    // No answer: offline, or the browser cancelled the request because the page is going (a
+    // reload does that before pagehide). Keep the change, so leaving still sends it.
+    if (error instanceof TypeError) {
+      if (!isLeaving()) toast(error.message);
+      return;
+    }
+    // The cart refused: the line may already be gone (another tab). The cart's own state wins.
     if (wanted.get(key) === quantity) wanted.delete(key);
     if (!isLeaving()) {
       toast(error.message);
@@ -98,13 +105,24 @@ document.addEventListener('cart:updated', () => {
   }
 });
 
-// Leaving another way (Back, a typed URL, closing the tab): one keepalive request carries it all.
+// Closing the drawer ends the edit: send it now, not after the pause, so a reload has nothing left.
+document.addEventListener(
+  'close',
+  (event) => {
+    if (event.target instanceof HTMLDialogElement && event.target.querySelector('cart-items') && hasWork()) flush();
+  },
+  true,
+);
+
+// Leaving another way (Back, a typed URL, closing the tab): one keepalive request carries it all,
+// and the next page sends the same absolute amounts again.
 addEventListener('pagehide', () => {
   if (wanted.size === 0 && note === null) return;
   clearTimeout(timer);
   clearTimeout(noteTimer);
   const body = { updates: Object.fromEntries(wanted) };
   if (note !== null) body.note = note;
+  keepPendingCart(body);
   try {
     fetch(`${root}cart/update.js`, {
       method: 'POST',

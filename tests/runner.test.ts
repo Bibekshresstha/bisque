@@ -178,6 +178,17 @@ describe('rendering the theme', () => {
     expect(await page.text()).not.toContain('class="cart-count"');
   });
 
+  it('never lets the CDN share a sections= render, even one made without a cart', async () => {
+    // The CDN keys on the URL alone: an empty-cart render cached here would be served to a
+    // shopper whose cart has items, so the drawer would show the wrong cart after a reload.
+    for (const path of ['/?sections=cart-drawer', '/products/bud-vase?sections=cart-drawer,cart-icon-bubble']) {
+      const response = await get(path);
+      expect(response.headers.get('cache-control'), path).toContain('no-store');
+      expect(response.headers.get('vercel-cdn-cache-control'), path).toBeNull();
+    }
+    expect((await get('/products/bud-vase')).headers.get('vercel-cdn-cache-control')).toContain('s-maxage');
+  });
+
   it('serves predictive search as a section and as JSON', async () => {
     const html = await (await get('/search/suggest?q=moon&section_id=predictive-search')).text();
     expect(html).toContain('href="/products/moon-jar-no-7"');

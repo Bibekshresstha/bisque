@@ -212,7 +212,11 @@ export class Runner {
     const context = this.buildContext(url, route, useCart ? cart : emptyCart());
     if (special === 'suggest-section') this.addPredictiveSearch(context);
     if (special === 'recommendations') this.addRecommendations(context);
-    const cache = useCart ? CACHE_PRIVATE : CACHE_PUBLIC;
+    // `sections=` is how the theme refreshes the cart drawer and bubble. The CDN keys on the URL
+    // alone and serves its copy even to a request with a cart cookie, so a cart-free render cached
+    // here would show every shopper an empty drawer: these never go to the CDN. `section_id=`
+    // renders (filters, search, recommendations) hold no cart and stay shareable.
+    const cache = useCart || sectionsParam ? CACHE_PRIVATE : CACHE_PUBLIC;
 
     if (sectionsParam) {
       const names = sectionsParam.split(',').map((name) => name.trim()).filter(Boolean).slice(0, 5);
