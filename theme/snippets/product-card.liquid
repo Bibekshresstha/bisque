@@ -81,8 +81,8 @@
           <input type="hidden" name="id" value="{{ first.id }}">
           <input type="hidden" name="quantity" value="1">
           <button type="submit" class="link">
-            {{- 'products.product.add_to_cart' | t -}}
-            <span class="visually-hidden">, {{ product.title }}</span>
+            <span aria-hidden="true">{{ 'products.product.add_to_cart' | t }}</span>
+            <span class="visually-hidden">{{ 'products.product.add_to_cart_named' | t: title: product.title }}</span>
           </button>
         {%- endform -%}
       </product-form>

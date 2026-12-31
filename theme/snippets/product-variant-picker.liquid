@@ -58,38 +58,55 @@
                 value="{{ input_value | escape }}"
                 {% if single_option %}form="{{ form_id }}"{% endif %}
                 data-option-position="{{ option.position }}"
+                {% if is_glaze and glaze.description.value != blank %}aria-describedby="{{ value_id }}-about"{% endif %}
                 data-option-value="{{ value.name | escape }}"
                 {% if value.selected %}checked{% endif %}
               >
+              {%- comment -%}
+                The radio's name is one hidden phrase ("Ash, Matte" / "Sun 17 Jan 2027, 10:00, 2 seats left"):
+                the visible lines sit in grid cells, so hidden separators between them would be read as " , ".
+              {%- endcomment -%}
               <label for="{{ value_id }}" class="variants__option{% if is_glaze %} variants__option--glaze{% endif %}{% unless value.available %} is-unavailable{% endunless %}">
+                {%- capture option_detail -%}
+                  {%- if is_glaze -%}
+                    {{- glaze.finish.value -}}
+                  {%- elsif option.name == 'Date' and value.variant -%}
+                    {%- if value.variant.available -%}
+                      {{- 'products.product.seats_left' | t: count: value.variant.inventory_quantity -}}
+                    {%- else -%}
+                      {{- 'products.product.class_full' | t -}}
+                    {%- endif -%}
+                  {%- elsif value.variant and product.price_varies -%}
+                    {{- value.variant.price | money -}}
+                  {%- endif -%}
+                {%- endcapture -%}
+                {%- liquid
+                  assign option_detail = option_detail | strip
+                  assign say_unavailable = false
+                  unless value.available
+                    assign say_unavailable = true
+                    if option.name == 'Date' and value.variant
+                      assign say_unavailable = false
+                    endif
+                  endunless
+                -%}
                 {%- if is_glaze -%}
                   {%- assign swatch = glaze.swatch.value | default: '#c9ab8b' -%}
                   <span class="tile tile--large" style="--glaze: {{ swatch }}; --break: {{ glaze.pbr.value.break | default: swatch }};" aria-hidden="true"></span>
-                  <span class="variants__name">{{ value.name }}</span>
-                  {%- if glaze.finish.value != blank -%}
-                    <span class="variants__meta">{{ glaze.finish.value }}</span>
-                  {%- endif -%}
-                  {%- if glaze.description.value != blank -%}
-                    <span class="visually-hidden">. {{ glaze.description.value }}</span>
-                  {%- endif -%}
-                {%- else -%}
-                  <span class="variants__name">{{ value.name }}</span>
-                  {%- if option.name == 'Date' and value.variant -%}
-                    <span class="variants__meta">
-                      {%- if value.variant.available -%}
-                        {{ 'products.product.seats_left' | t: count: value.variant.inventory_quantity }}
-                      {%- else -%}
-                        {{ 'products.product.class_full' | t }}
-                      {%- endif -%}
-                    </span>
-                  {%- elsif value.variant and product.price_varies -%}
-                    <span class="variants__meta tabular">{{ value.variant.price | money }}</span>
-                  {%- endif -%}
                 {%- endif -%}
-                {%- unless value.available -%}
-                  <span class="visually-hidden">, {{ 'products.product.unavailable' | t }}</span>
-                {%- endunless -%}
+                <span class="variants__name" aria-hidden="true">{{ value.name }}</span>
+                {%- if option_detail != blank -%}
+                  <span class="variants__meta{% if is_glaze == false and option.name != 'Date' %} tabular{% endif %}" aria-hidden="true">{{ option_detail }}</span>
+                {%- endif -%}
+                <span class="visually-hidden">
+                  {{- value.name -}}
+                  {%- if option_detail != blank %}, {{ option_detail }}{% endif -%}
+                  {%- if say_unavailable %}, {{ 'products.product.unavailable' | t | downcase }}{% endif -%}
+                </span>
               </label>
+              {%- if is_glaze and glaze.description.value != blank -%}
+                <span class="visually-hidden" id="{{ value_id }}-about">{{ glaze.description.value }}</span>
+              {%- endif -%}
             {%- endfor -%}
           </div>
         </fieldset>

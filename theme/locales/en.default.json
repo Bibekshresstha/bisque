@@ -62,6 +62,7 @@
     },
     "product": {
       "add_to_cart": "Add to cart",
+      "add_to_cart_named": "Add to cart: {{ title }}",
       "added": "Added to your cart",
       "sold_out": "Sold out",
       "unavailable": "Unavailable",
@@ -181,7 +182,8 @@
       "teacher": "Teacher",
       "price": "Price",
       "per_seat": "{{ price }} a seat",
-      "book": "Book"
+      "book": "Book",
+      "book_named": "Book {{ date }}"
     }
   },
   "collections": {

@@ -63,8 +63,8 @@
               <span class="workshops__seats">{% render 'stock-line', product: product, variant: variant %}</span>
               {%- if variant.available -%}
                 <a class="button button--small workshops__book" href="{{ variant.url }}">
-                  {{- 'sections.workshops.book' | t -}}
-                  <span class="visually-hidden">, {{ variant.title }}</span>
+                  <span aria-hidden="true">{{ 'sections.workshops.book' | t }}</span>
+                  <span class="visually-hidden">{{ 'sections.workshops.book_named' | t: date: variant.title }}</span>
                 </a>
               {%- endif -%}
             </li>
