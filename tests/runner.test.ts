@@ -225,13 +225,15 @@ describe('rendering the theme', () => {
   it('gives controls one natural accessible phrase instead of hidden separators', async () => {
     const clean = (html: string) => html.replace(/\s+/g, ' ');
     const home = clean(await (await get('/')).text());
-    expect(home).toContain('<span aria-hidden="true">Book</span> <span class="visually-hidden">Book Sun 17 Jan 2027, 10:00</span>');
+    expect(home).toContain('<span aria-hidden="true">Book</span> <span class="visually-hidden">Book Sun, Jan 17, 2027, 10:00 AM</span>');
+    // US dates, like the journal: the day on one line, the time after the last comma on the next.
+    expect(home).toMatch(/<span class="workshops__day">Sun, Jan 17, 2027<\/span>\s*<span class="workshops__time">10:00 AM<\/span>/);
     const listing = clean(await (await get('/collections/all')).text());
     expect(listing).toContain('<span aria-hidden="true">Add to cart</span> <span class="visually-hidden">Add to cart: Moon Jar No. 7</span>');
     const bowl = clean(await (await get('/products/tea-bowl')).text());
     expect(bowl).toMatch(/aria-describedby="([^"]+-about)"[^>]*data-option-value="Ash"[^>]*>.*?<span class="visually-hidden">Ash, Matte<\/span> <\/label><span class="visually-hidden" id="\1">Wood-ash/);
     const course = clean(await (await get('/products/intro-to-the-wheel')).text());
-    expect(course).toContain('<span class="visually-hidden">Sun 17 Jan 2027, 10:00, 2 seats left</span>');
+    expect(course).toContain('<span class="visually-hidden">Sun, Jan 17, 2027, 10:00 AM, 2 seats left</span>');
     // No hidden span that starts with a separator, which screen readers read as " , " or " : ".
     for (const html of [home, listing, bowl, course]) expect(html).not.toMatch(/class="visually-hidden">\s*[,.:;]/);
   });

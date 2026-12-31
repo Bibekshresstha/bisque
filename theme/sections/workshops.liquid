@@ -52,12 +52,22 @@
         <h3 class="workshops__dates-title">{{ section.settings.dates_heading }}</h3>
         <ul class="workshops__list" role="list">
           {%- for variant in product.variants -%}
-            {%- assign when = variant.title | split: ', ' -%}
+            {%- liquid
+              # "Sun, Jan 17, 2027, 10:00 AM": the day, then the time after the last comma.
+              assign when = variant.title | split: ', '
+              assign day = variant.title
+              assign time = blank
+              if when.size > 1
+                assign time = when.last
+                assign day_parts = when.size | minus: 1
+                assign day = when | slice: 0, day_parts | join: ', '
+              endif
+            -%}
             <li class="workshops__date{% unless variant.available %} workshops__date--full{% endunless %}">
               <span class="workshops__when">
-                <span class="workshops__day">{{ when.first }}</span>
-                {%- if when.size > 1 -%}
-                  <span class="workshops__time">{{ when.last }}</span>
+                <span class="workshops__day">{{ day }}</span>
+                {%- if time != blank -%}
+                  <span class="workshops__time">{{ time }}</span>
                 {%- endif -%}
               </span>
               <span class="workshops__seats">{% render 'stock-line', product: product, variant: variant %}</span>

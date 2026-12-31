@@ -360,7 +360,7 @@
       "collections": ["classes"],
       "tags": ["Class", "Gift"],
       "description": "<p>Three hours on the wheel for complete beginners, six people at a time. You will wedge, centre, open and pull, and leave with two or three pots of your own. We trim, glaze and fire your best one and post it to you three weeks later.</p><p>Clay, aprons, tools and tea are included.</p>",
-      "options": [{ "name": "Date", "values": ["Sun 17 Jan 2027, 10:00", "Sun 24 Jan 2027, 10:00", "Sun 7 Feb 2027, 10:00", "Sun 21 Feb 2027, 10:00"] }],
+      "options": [{ "name": "Date", "values": ["Sun, Jan 17, 2027, 10:00 AM", "Sun, Jan 24, 2027, 10:00 AM", "Sun, Feb 7, 2027, 10:00 AM", "Sun, Feb 21, 2027, 10:00 AM"] }],
       "price": 9500,
       "stock": [2, 5, 6, 6],
       "food_safe": false,

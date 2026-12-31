@@ -63,7 +63,7 @@
                 {% if value.selected %}checked{% endif %}
               >
               {%- comment -%}
-                The radio's name is one hidden phrase ("Ash, Matte" / "Sun 17 Jan 2027, 10:00, 2 seats left"):
+                The radio's name is one hidden phrase ("Ash, Matte" / "Sun, Jan 17, 2027, 10:00 AM, 2 seats left"):
                 the visible lines sit in grid cells, so hidden separators between them would be read as " , ".
               {%- endcomment -%}
               <label for="{{ value_id }}" class="variants__option{% if is_glaze %} variants__option--glaze{% endif %}{% unless value.available %} is-unavailable{% endunless %}">

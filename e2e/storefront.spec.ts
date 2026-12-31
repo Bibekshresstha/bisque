@@ -132,11 +132,11 @@ test.describe('cart changes', () => {
 test('books a seat on a wheel class', async ({ page }) => {
   await page.goto('/products/intro-to-the-wheel');
   const info = page.locator('.product__info');
-  await info.locator('label', { hasText: 'Sun 24 Jan 2027' }).click();
+  await info.locator('label', { hasText: 'Sun, Jan 24, 2027' }).click();
   await info.getByRole('button', { name: 'Book a seat' }).click();
   const drawer = page.locator('#CartDrawer');
   await expect(drawer).toBeVisible();
-  await expect(drawer.locator('.cart-line')).toContainText('Sun 24 Jan 2027');
+  await expect(drawer.locator('.cart-line')).toContainText('Sun, Jan 24, 2027, 10:00 AM');
 });
 
 // Tablets held upright and phones held sideways used to get the one-column page, with every
