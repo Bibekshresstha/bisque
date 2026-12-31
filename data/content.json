@@ -46,6 +46,12 @@
       "title": "Contact",
       "template_suffix": "contact",
       "content_html": "<p>Questions about an order, a glaze or a class? Write to us and one of us will answer within two working days. The studio shop is open Saturdays, 10:00 to 16:00.</p>"
+    },
+    {
+      "handle": "demo-checkout",
+      "title": "Checkout is off in this demo",
+      "template_suffix": "",
+      "content_html": "<p>Wedge &amp; Wheel shows the Bisque theme, so there is no checkout: nothing is charged and no pots are packed. On a real Shopify store this button opens Shopify&rsquo;s own checkout.</p><p>Your cart is kept. <a href=\"/cart\">Go back to it</a> or <a href=\"/collections/all\">keep looking at pots</a>.</p>"
     }
   ],
   "blogs": {

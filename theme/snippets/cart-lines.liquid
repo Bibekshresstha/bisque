@@ -43,16 +43,17 @@
               min="0"
               max="99"
               value="{{ item.quantity }}"
-              data-line-quantity="{{ line }}"
+              data-line-key="{{ item.key }}"
             >
             <button type="button" data-step="1" id="{{ input_id }}-plus">
               {% render 'icon', name: 'plus' %}
               <span class="visually-hidden">{{ 'cart.line.increase' | t: title: item.product.title }}</span>
             </button>
           </div>
-          <a href="{{ item.url_to_remove }}" class="link link--quiet text-sm" data-remove-line="{{ line }}">
-            {{- 'cart.line.remove' | t -}}
-            <span class="visually-hidden">: {{ item.product.title }}</span>
+          <a href="{{ item.url_to_remove }}" class="link link--quiet text-sm" data-remove-line="{{ item.key }}">
+            {%- comment -%} One hidden phrase: a hidden span after the visible word reads "Remove : Tea Bowl". {%- endcomment -%}
+            <span aria-hidden="true">{{ 'cart.line.remove' | t }}</span>
+            <span class="visually-hidden">{{ 'cart.line.remove_named' | t: title: item.product.title }}</span>
           </a>
         </div>
       </div>

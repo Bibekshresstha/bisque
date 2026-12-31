@@ -8,6 +8,17 @@ const root = routes.root.endsWith('/') ? routes.root : `${routes.root}/`;
 
 export const prefersReducedMotion = () => !document.documentElement.classList.contains('motion');
 
+// Safari ("Load failed") and Firefox (NetworkError) reject fetches and imports that a quick Back
+// or a link cancels; those are not errors worth showing or logging.
+let leaving = false;
+addEventListener('pagehide', () => {
+  leaving = true;
+});
+addEventListener('pageshow', () => {
+  leaving = false;
+});
+export const isLeaving = () => leaving;
+
 export function defineElement(name, constructor) {
   if (!customElements.get(name)) customElements.define(name, constructor);
 }
@@ -76,7 +87,8 @@ async function cartRequest(path, body) {
 
 export const cart = {
   add: (items) => cartRequest('cart/add.js', { items }),
-  change: (line, quantity) => cartRequest('cart/change.js', { line, quantity }),
+  /** `id` is the line's key: a line number would point at another line once an earlier one is removed. */
+  change: (id, quantity) => cartRequest('cart/change.js', { id, quantity }),
   update: (body) => cartRequest('cart/update.js', body),
   /** Re-renders the cart sections without changing anything (used by `cart:refresh`). */
   async refresh() {
@@ -98,7 +110,10 @@ function bumpCount() {
 }
 
 // Public hook: apps (and the demo runner) dispatch this after changing the cart themselves.
-document.addEventListener('cart:refresh', () => cart.refresh());
+// It runs on load, so a quick Back can cancel it: the cart simply stays as rendered.
+document.addEventListener('cart:refresh', () => {
+  cart.refresh().catch(() => {});
+});
 
 /* ---------- Dialogs: menu drawer, cart drawer, search ---------- */
 
@@ -169,7 +184,7 @@ class ProductForm extends HTMLElement {
       await cart.add([item]);
       this.afterAdd();
     } catch (error) {
-      toast(error.message);
+      if (!leaving) toast(error.message);
     } finally {
       this.setBusy(false);
     }
@@ -197,14 +212,6 @@ defineElement('product-form', ProductForm);
 /* ---------- Lazy section modules ---------- */
 
 const loaded = new Set();
-// Safari and Firefox reject imports still in flight when the page navigates away.
-let leaving = false;
-addEventListener('pagehide', () => {
-  leaving = true;
-});
-addEventListener('pageshow', () => {
-  leaving = false;
-});
 function load(url) {
   if (!url || loaded.has(url)) return;
   loaded.add(url);

@@ -39,7 +39,7 @@
         <span class="price">{{ cart.total_price | money_with_currency }}</span>
       </div>
       <p class="text-xs muted">{{ 'cart.general.taxes' | t }}</p>
-      <form action="{{ routes.cart_url }}" method="post" class="cart-drawer__actions">
+      <form action="{{ routes.cart_url }}" method="post" id="CartDrawerForm" class="cart-drawer__actions">
         <button type="submit" name="checkout" class="button button--full">{{ 'cart.general.checkout' | t }}</button>
         <a href="{{ routes.cart_url }}" class="link link--quiet text-sm">{{ 'cart.general.view_cart' | t }}</a>
       </form>

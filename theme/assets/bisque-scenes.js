@@ -5,7 +5,7 @@
    scene module load by dynamic import once the section nears the screen, render only while it
    is on screen and the tab is visible, keep the pixel ratio at 2 or less, and release the GPU
    when the theme editor unloads the section. */
-import { prefersReducedMotion } from '@theme/global';
+import { isLeaving, prefersReducedMotion } from '@theme/global';
 
 /** Clay bodies, as in data/glazes.json (a unit test keeps the two in step). */
 export const CLAYS = {
@@ -302,7 +302,7 @@ class PotScene extends HTMLElement {
       this.resizer.observe(this);
     } catch (error) {
       // No WebGL context, or a download failed: the poster stays, which is the designed fallback.
-      console.warn('[bisque] the scene stayed on its poster:', error?.message || error);
+      if (!isLeaving()) console.warn('[bisque] the scene stayed on its poster:', error?.message || error);
       this.dropScene();
     }
   }

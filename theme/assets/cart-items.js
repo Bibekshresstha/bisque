@@ -1,45 +1,178 @@
 /* Cart lines (drawer and cart page): quantity steppers, remove links and the gift note.
-   Loaded when the cart first becomes visible. */
-import { cart, defineElement, toast } from '@theme/global';
+   Loaded when the cart first becomes visible.
+
+   Changes name their line by its key, not its number: line numbers shift when an earlier line
+   goes, so a debounced "+" on line 2 sent after "Remove" on line 1 would change the wrong pot.
+   Every change goes through one queue, so no two requests overlap; anything still waiting is
+   sent before the shopper follows a link or checks out, and with keepalive when the page is
+   left any other way. */
+import { cart, defineElement, isLeaving, toast } from '@theme/global';
 
 const root = (window.theme?.routes?.root || '/').replace(/\/?$/, '/');
+const STEP_DELAY = 350;
+const NOTE_DELAY = 600;
+
+/** Line key → the quantity the shopper asked for, until the cart has confirmed it. */
+const wanted = new Map();
+/** Line key → the quantity already queued for it. */
+const queued = new Map();
+let note = null; // a gift note not yet saved
+let timer;
+let noteTimer;
+let queue = Promise.resolve();
+let running = 0;
+
+function setBusy() {
+  for (const node of document.querySelectorAll('cart-items')) {
+    if (running > 0) node.setAttribute('aria-busy', 'true');
+    else node.removeAttribute('aria-busy');
+  }
+}
+
+function enqueue(task) {
+  running += 1;
+  setBusy();
+  queue = queue.then(task).finally(() => {
+    running -= 1;
+    setBusy();
+  });
+  return queue;
+}
+
+async function sendLine(key, quantity) {
+  try {
+    await cart.change(key, quantity);
+  } catch (error) {
+    // The line may already be gone (another tab). The cart's own state wins.
+    if (wanted.get(key) === quantity) wanted.delete(key);
+    if (!isLeaving()) {
+      toast(error.message);
+      cart.refresh().catch(() => {});
+    }
+    return;
+  } finally {
+    if (queued.get(key) === quantity) queued.delete(key);
+  }
+  if (wanted.get(key) === quantity) wanted.delete(key);
+}
+
+async function sendNote(value) {
+  try {
+    const response = await fetch(`${root}cart/update.js`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ note: value }),
+    });
+    if (!response.ok) return;
+    if (note === value) note = null;
+    for (const status of document.querySelectorAll('[data-note-status]')) status.textContent = status.dataset.saved;
+  } catch {
+    /* offline or leaving: the pagehide beacon or the next edit saves it */
+  }
+}
+
+/** Sends every waiting change, in order; resolves once the cart has answered all of them. */
+function flush() {
+  clearTimeout(timer);
+  clearTimeout(noteTimer);
+  for (const [key, quantity] of wanted) {
+    if (queued.get(key) === quantity) continue;
+    queued.set(key, quantity);
+    enqueue(() => sendLine(key, quantity));
+  }
+  if (note !== null) {
+    const value = note;
+    enqueue(() => sendNote(value));
+  }
+  return queue;
+}
+
+const hasWork = () => wanted.size > 0 || note !== null || running > 0;
+
+// A re-render shows the server's quantities; keep showing what the shopper has asked for since.
+document.addEventListener('cart:updated', () => {
+  for (const [key, quantity] of wanted) {
+    for (const input of document.querySelectorAll(`[data-line-key="${CSS.escape(key)}"]`)) {
+      if (input.matches('input')) input.value = String(quantity);
+    }
+  }
+});
+
+// Leaving another way (Back, a typed URL, closing the tab): one keepalive request carries it all.
+addEventListener('pagehide', () => {
+  if (wanted.size === 0 && note === null) return;
+  clearTimeout(timer);
+  clearTimeout(noteTimer);
+  const body = { updates: Object.fromEntries(wanted) };
+  if (note !== null) body.note = note;
+  try {
+    fetch(`${root}cart/update.js`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+    }).catch(() => {});
+  } catch {
+    /* keepalive unsupported: nothing more can be done once the page is going */
+  }
+});
 
 class CartItems extends HTMLElement {
   connectedCallback() {
-    this.addEventListener('click', (event) => {
-      const step = event.target.closest('[data-step]');
-      if (step) {
-        const input = step.parentElement.querySelector('input');
-        const next = Math.max(0, Number(input.value) + Number(step.dataset.step));
-        input.value = String(next);
-        this.queue(input);
-        return;
-      }
-      const remove = event.target.closest('[data-remove-line]');
-      if (remove) {
-        event.preventDefault();
-        this.update(Number(remove.dataset.removeLine), 0);
-      }
-    });
+    this.addEventListener('click', (event) => this.onClick(event));
     this.addEventListener('change', (event) => {
-      if (event.target.matches('[data-line-quantity]')) this.queue(event.target);
+      const input = event.target.closest('input[data-line-key]');
+      if (input) this.want(input.dataset.lineKey, input.value);
+    });
+    // Check out (drawer and page): send waiting changes first, then submit as the shopper asked.
+    // The cart's answer re-renders the part holding the form, so find it again by its id.
+    this.addEventListener('submit', (event) => {
+      if (!hasWork()) return;
+      event.preventDefault();
+      const { id } = event.target;
+      const name = event.submitter?.name;
+      flush().then(() => {
+        const form = document.getElementById(id);
+        if (!(form instanceof HTMLFormElement)) {
+          window.location.assign(`${root}${name === 'checkout' ? 'checkout' : 'cart'}`);
+          return;
+        }
+        const submitter = name ? form.querySelector(`[type="submit"][name="${CSS.escape(name)}"]`) : null;
+        if (form.requestSubmit) form.requestSubmit(submitter);
+        else form.submit();
+      });
     });
   }
 
-  queue(input) {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.update(Number(input.dataset.lineQuantity), Number(input.value)), 350);
+  onClick(event) {
+    const step = event.target.closest('[data-step]');
+    if (step) {
+      const input = step.parentElement.querySelector('input[data-line-key]');
+      input.value = String(Math.min(Number(input.max) || 99, Math.max(0, Number(input.value) + Number(step.dataset.step))));
+      this.want(input.dataset.lineKey, input.value);
+      return;
+    }
+    const remove = event.target.closest('[data-remove-line]');
+    if (remove) {
+      event.preventDefault();
+      wanted.set(remove.dataset.removeLine, 0);
+      flush();
+      return;
+    }
+    // View cart, a product title, any other link: follow it once the cart has the changes.
+    const link = event.target.closest('a[href]');
+    if (link && hasWork() && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== '_blank') {
+      event.preventDefault();
+      flush().then(() => window.location.assign(link.href));
+    }
   }
 
-  async update(line, quantity) {
-    this.setAttribute('aria-busy', 'true');
-    try {
-      await cart.change(line, quantity);
-    } catch (error) {
-      toast(error.message);
-    } finally {
-      this.removeAttribute('aria-busy');
-    }
+  want(key, value) {
+    const quantity = Math.max(0, Math.floor(Number(value)));
+    if (!key || !Number.isFinite(quantity)) return;
+    wanted.set(key, quantity);
+    clearTimeout(timer);
+    timer = setTimeout(flush, STEP_DELAY);
   }
 }
 defineElement('cart-items', CartItems);
@@ -48,18 +181,10 @@ class CartNote extends HTMLElement {
   connectedCallback() {
     const field = this.querySelector('textarea');
     field?.addEventListener('input', () => {
-      clearTimeout(this.timer);
-      this.timer = setTimeout(async () => {
-        await fetch(`${root}cart/update.js`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ note: field.value }),
-        });
-        const status = this.querySelector('[data-note-status]');
-        if (status) status.textContent = status.dataset.saved;
-      }, 600);
+      note = field.value;
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(flush, NOTE_DELAY);
     });
   }
 }
 defineElement('cart-note', CartNote);
-

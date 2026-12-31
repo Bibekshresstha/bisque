@@ -149,7 +149,8 @@
       "quantity": "Quantity of {{ title }}",
       "increase": "One more {{ title }}",
       "decrease": "One fewer {{ title }}",
-      "remove": "Remove"
+      "remove": "Remove",
+      "remove_named": "Remove {{ title }}"
     },
     "shipping": {
       "label": "Progress to free shipping",

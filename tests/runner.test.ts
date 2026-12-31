@@ -211,6 +211,18 @@ describe('rendering the theme', () => {
     expect(html).toContain('The next letter goes out when the kiln opens');
   });
 
+  it('sends Check out to a page that explains the demo has no checkout', async () => {
+    const response = await runner.handle(
+      new Request(`${BASE}/cart`, { method: 'POST', body: new URLSearchParams({ checkout: '' }) }),
+    );
+    expect(response.status).toBe(303);
+    expect(new URL(response.headers.get('location')!, BASE).pathname).toBe('/pages/demo-checkout');
+    const page = await get('/pages/demo-checkout');
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('Checkout is off in this demo');
+    expect(await (await get('/robots.txt')).text()).toContain('Disallow: /pages/demo-checkout');
+  });
+
   it('publishes a sitemap and robots.txt', async () => {
     const sitemap = await (await get('/sitemap.xml')).text();
     expect(sitemap).toContain(`${BASE}/products/moon-jar-no-7`);

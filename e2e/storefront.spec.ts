@@ -51,6 +51,57 @@ test('a shopper goes from the home page to a glaze, the cart and back', async ({
   await expect(page.locator('[data-cart-part="page-count"]')).toBeEmpty();
 });
 
+test.describe('cart changes', () => {
+  async function seed(page: Page, handles: string[]) {
+    for (const handle of handles) {
+      const product = (await (await page.request.get(`/products/${handle}.js`)).json()) as { variants: Array<{ id: number }> };
+      await page.request.post('/cart/add.js', { data: { id: product.variants[0].id, quantity: 1 } });
+    }
+  }
+  async function lines(page: Page) {
+    const cart = (await (await page.request.get('/cart.js')).json()) as { items: Array<{ handle: string; quantity: number }> };
+    return cart.items.map((item) => `${item.handle} x${item.quantity}`);
+  }
+
+  test('+ on one line, then Remove on an earlier line at once, changes the right pots', async ({ page }) => {
+    await seed(page, ['tea-bowl', 'bud-vase', 'everyday-mug']);
+    await page.goto('/cart');
+    const cartPage = page.locator('.cart-page');
+    await expect(cartPage.locator('.cart-line')).toHaveCount(3);
+    // Well inside the 350 ms debounce: the + is still waiting when Remove goes out.
+    await cartPage.getByRole('button', { name: 'One more Bud Vase' }).click();
+    await cartPage.getByRole('link', { name: 'Remove Tea Bowl' }).click();
+    await expect(cartPage.locator('.cart-line')).toHaveCount(2);
+    await expect(cartPage.getByRole('spinbutton', { name: 'Quantity of Bud Vase' })).toHaveValue('2');
+    await expect(cartPage.getByRole('spinbutton', { name: 'Quantity of Everyday Mug' })).toHaveValue('1');
+    await expect(cartPage).not.toHaveAttribute('aria-busy');
+    expect(await lines(page)).toEqual(['bud-vase x2', 'everyday-mug x1']);
+  });
+
+  test('a + right before View cart, Check out or leaving the page is not lost', async ({ page }) => {
+    await page.goto('/products/bud-vase');
+    await page.locator('.product__info').getByRole('button', { name: 'Add to cart' }).click();
+    const drawer = page.locator('#CartDrawer');
+    await expect(drawer.locator('.cart-line')).toHaveCount(1);
+    await drawer.getByRole('button', { name: 'One more Bud Vase' }).click();
+    await drawer.getByRole('link', { name: 'View cart' }).click();
+    await expect(page).toHaveURL(/\/cart$/);
+    const cartPage = page.locator('.cart-page');
+    await expect(cartPage.getByRole('spinbutton', { name: 'Quantity of Bud Vase' })).toHaveValue('2');
+
+    await cartPage.getByRole('button', { name: 'One more Bud Vase' }).click();
+    await cartPage.getByRole('button', { name: 'Check out' }).click();
+    await expect(page).toHaveURL(/\/pages\/demo-checkout/);
+    expect(await lines(page)).toEqual(['bud-vase x3']);
+
+    // Any other way out (here a typed URL) sends the waiting change with keepalive.
+    await page.goto('/cart');
+    await cartPage.getByRole('button', { name: 'One more Bud Vase' }).click();
+    await page.goto('/collections/vases');
+    await expect.poll(() => lines(page)).toEqual(['bud-vase x4']);
+  });
+});
+
 test('books a seat on a wheel class', async ({ page }) => {
   await page.goto('/products/intro-to-the-wheel');
   const info = page.locator('.product__info');

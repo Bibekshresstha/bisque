@@ -24,6 +24,7 @@ export function robotsTxt(site: string): string {
     'User-agent: *',
     'Disallow: /cart',
     'Disallow: /checkout',
+    'Disallow: /pages/demo-checkout',
     'Disallow: /search',
     'Disallow: /*?*filter.',
     'Disallow: /*?*sort_by',

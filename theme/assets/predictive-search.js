@@ -50,8 +50,8 @@ class PredictiveSearch extends HTMLElement {
       const html = new DOMParser().parseFromString(text, 'text/html').querySelector('#shopify-section-predictive-search')?.innerHTML ?? '';
       this.cache.set(query, html);
       if (this.input.value.trim() === query) this.render(html);
-    } catch (error) {
-      if (error.name !== 'AbortError') console.error(error);
+    } catch {
+      /* aborted by a newer query, offline, or cancelled by leaving the page: the last results stay */
     }
   }
 
