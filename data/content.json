@@ -1,0 +1,88 @@
+{
+  "menus": {
+    "main-menu": {
+      "title": "Main menu",
+      "links": [
+        { "title": "Vases", "url": "/collections/vases" },
+        { "title": "Tableware", "url": "/collections/tableware" },
+        { "title": "Planters", "url": "/collections/planters" },
+        { "title": "One of a kind", "url": "/collections/one-of-a-kind" },
+        { "title": "Classes", "url": "/collections/classes" },
+        { "title": "Journal", "url": "/blogs/journal" }
+      ]
+    },
+    "footer": {
+      "title": "Footer",
+      "links": [
+        { "title": "About the studio", "url": "/pages/about" },
+        { "title": "Glaze and care guide", "url": "/pages/care" },
+        { "title": "Shipping and returns", "url": "/pages/shipping" },
+        { "title": "Contact", "url": "/pages/contact" },
+        { "title": "Search", "url": "/search" }
+      ]
+    }
+  },
+  "pages": [
+    {
+      "handle": "about",
+      "title": "About the studio",
+      "template_suffix": "",
+      "content_html": "<p>Wedge &amp; Wheel is a two-person pottery in a former print shop. Mara Holm throws the tableware and the studio line; Teo Varga makes the one-of-a-kind pieces and teaches the Sunday classes.</p><p>Everything is thrown on the wheel from stoneware or porcelain, trimmed by hand, bisque-fired, glazed and fired again to cone 6. We mix our own glazes from tested recipes, so a celadon bowl ordered today matches the one you bought last spring, give or take what the kiln decides.</p><p>We make in small runs, about forty pots a week. When a glaze or size sells out, the next firing is usually two to three weeks away.</p>"
+    },
+    {
+      "handle": "care",
+      "title": "Glaze and care guide",
+      "template_suffix": "",
+      "content_html": "<h2>Everyday care</h2><p>Glazed tableware marked dishwasher safe can go in on a normal cycle. Hand-washing keeps glossy glazes bright for longer. Avoid sudden heat changes: don't move a cold bowl straight into a hot oven, or pour boiling water into a mug fresh from the fridge.</p><h2>Unglazed clay</h2><p>The foot ring of every pot is bare clay so it can stand in the kiln. Bare clay is porous: dry it after washing and it won't mark your table. Unglazed planters breathe, which roots like; set them on a saucer indoors.</p><h2>About the glazes</h2><p>Every glaze is food safe at cone 6 once fired. Celadon and tenmoku pool in the rings of the throw, so colour deepens where the wall dips. Ash is matte, speckled white shows the iron in the clay, and iron red breaks to brown on the rim.</p>"
+    },
+    {
+      "handle": "shipping",
+      "title": "Shipping and returns",
+      "template_suffix": "",
+      "content_html": "<h2>Shipping</h2><p>Orders leave the studio within three working days, double-boxed with paper padding, no plastic. Tracked shipping across the US is a flat $9, and free on orders over $120.</p><h2>Breakage</h2><p>If a pot arrives broken, send us a photo within seven days and we'll send a replacement from the next firing or refund it, whichever you prefer.</p><h2>Returns</h2><p>Unused studio line pieces can come back within 30 days. One-of-a-kind pieces and class places are final sale.</p>"
+    },
+    {
+      "handle": "contact",
+      "title": "Contact",
+      "template_suffix": "contact",
+      "content_html": "<p>Questions about an order, a glaze or a class? Write to us and one of us will answer within two working days. The studio shop is open Saturdays, 10:00 to 16:00.</p>"
+    }
+  ],
+  "blogs": {
+    "journal": {
+      "title": "Journal",
+      "articles": [
+        {
+          "handle": "why-celadon-pools",
+          "title": "Why celadon pools in the throwing rings",
+          "published_at": "2026-12-12T09:00:00Z",
+          "author": "Mara Holm",
+          "tags": ["Glazes"],
+          "image_product": "tall-shoulder-vase",
+          "excerpt": "A celadon glaze is clear and slightly green. Where it runs thick, in the dips the fingers leave, it reads darker. That's the whole trick.",
+          "content_html": "<p>A celadon glaze is a clear glaze with a little iron in it. Thin, it looks pale and grey-green; thick, it turns deep jade. When we throw a vase, our fingers leave shallow rings in the wall. The glaze settles into them as it melts, so every ring becomes a line of darker colour.</p><p>That's why no two of our celadon pieces look quite alike, and why we throw the rings on purpose rather than smoothing them away. The kiln does the rest.</p>"
+        },
+        {
+          "handle": "two-firings",
+          "title": "Two firings: from leather-hard to glazed",
+          "published_at": "2026-11-28T09:00:00Z",
+          "author": "Teo Varga",
+          "tags": ["Process"],
+          "image_product": "wheel-vase",
+          "excerpt": "Every pot goes in the kiln twice. The first firing makes it hard enough to glaze; the second melts the glaze into glass.",
+          "content_html": "<p>A freshly thrown pot dries for a week until it's bone dry. The bisque firing takes it to about 1000 °C: it comes out pale, hard and still porous, so it can soak up glaze.</p><p>We dip or pour the glaze, wipe the foot clean and fire again, to cone 6, around 1220 °C. The glaze melts into glass and the clay becomes stoneware: dense, strong and ready for the table.</p>"
+        },
+        {
+          "handle": "first-class",
+          "title": "What happens in your first class",
+          "published_at": "2026-11-14T09:00:00Z",
+          "author": "Teo Varga",
+          "tags": ["Classes"],
+          "image_product": "intro-to-the-wheel",
+          "excerpt": "Three hours, six people, one wheel each. You'll wedge, centre, open and pull, and leave with two pots to collect after firing.",
+          "content_html": "<p>We start by wedging: kneading the clay to push the air out. Then centring, which is the hard part, and the part everyone remembers. Once the clay runs true, you open it and pull the walls up into a cylinder.</p><p>Most people make two or three pots. We trim, fire and glaze your two favourites, and they're ready to collect three weeks later.</p>"
+        }
+      ]
+    }
+  }
+}

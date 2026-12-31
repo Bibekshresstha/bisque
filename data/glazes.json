@@ -1,0 +1,141 @@
+{
+  "clays": {
+    "buff-stoneware": {
+      "name": "Speckled buff stoneware",
+      "raw": "#8d735c",
+      "bisque": "#dcc8b2",
+      "fired": "#cdb08f",
+      "speckle": 0.55
+    },
+    "porcelain": {
+      "name": "Porcelain",
+      "raw": "#a7a49c",
+      "bisque": "#efe6da",
+      "fired": "#ece8e1",
+      "speckle": 0
+    },
+    "red-stoneware": {
+      "name": "Red iron stoneware",
+      "raw": "#6e4e3c",
+      "bisque": "#c98a62",
+      "fired": "#9a5638",
+      "speckle": 0.25
+    }
+  },
+  "glazes": [
+    {
+      "handle": "celadon",
+      "name": "Celadon",
+      "swatch": "#9db09b",
+      "finish": "Glossy",
+      "cone": "Cone 6",
+      "description": "A clear jade glaze that pools darker in every throwing line and thins to pale green on the rim.",
+      "pbr": {
+        "color": "#93a993",
+        "pool": "#5f7f6b",
+        "break": "#c8d3c2",
+        "roughness": 0.12,
+        "clearcoat": 1,
+        "clearcoatRoughness": 0.05,
+        "speckle": 0,
+        "transmission": 0,
+        "runs": 0.45
+      }
+    },
+    {
+      "handle": "ash",
+      "name": "Ash",
+      "swatch": "#c9c3b4",
+      "finish": "Matte",
+      "cone": "Cone 6",
+      "description": "Wood-ash glaze from the studio stove. Dry and stony, with grey-green runs where it gathers.",
+      "pbr": {
+        "color": "#c7c1b1",
+        "pool": "#8e8f7c",
+        "break": "#ddd6c6",
+        "roughness": 0.82,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0.6,
+        "speckle": 0.25,
+        "transmission": 0,
+        "runs": 0.9
+      }
+    },
+    {
+      "handle": "tenmoku",
+      "name": "Tenmoku",
+      "swatch": "#3a2219",
+      "finish": "Glossy",
+      "cone": "Cone 6",
+      "description": "Iron glaze that fires near-black and breaks to rust wherever it runs thin: rims, ribs and edges.",
+      "pbr": {
+        "color": "#2e1c15",
+        "pool": "#160d09",
+        "break": "#8a4426",
+        "roughness": 0.18,
+        "clearcoat": 0.9,
+        "clearcoatRoughness": 0.08,
+        "speckle": 0,
+        "transmission": 0,
+        "runs": 0.55
+      }
+    },
+    {
+      "handle": "speckled-white",
+      "name": "Speckled white",
+      "swatch": "#ebe5d8",
+      "finish": "Satin",
+      "cone": "Cone 6",
+      "description": "A soft satin white over speckled clay; the iron specks bleed through as the glaze melts.",
+      "pbr": {
+        "color": "#ebe5d8",
+        "pool": "#d9d1c0",
+        "break": "#c9a883",
+        "roughness": 0.42,
+        "clearcoat": 0.35,
+        "clearcoatRoughness": 0.3,
+        "speckle": 0.8,
+        "transmission": 0,
+        "runs": 0.2
+      }
+    },
+    {
+      "handle": "iron-red",
+      "name": "Iron red",
+      "swatch": "#8e3b22",
+      "finish": "Satin",
+      "cone": "Cone 6",
+      "description": "Saturated iron glaze, our house colour: persimmon red that goes liver-brown where it pools.",
+      "pbr": {
+        "color": "#8e3b22",
+        "pool": "#5a2416",
+        "break": "#b8653d",
+        "roughness": 0.34,
+        "clearcoat": 0.5,
+        "clearcoatRoughness": 0.2,
+        "speckle": 0.1,
+        "transmission": 0,
+        "runs": 0.4
+      }
+    },
+    {
+      "handle": "unglazed",
+      "name": "Unglazed",
+      "swatch": "#9a5638",
+      "finish": "Raw",
+      "cone": "Cone 6",
+      "description": "Bare red stoneware, fired without glaze and burnished by hand. It breathes, so roots stay healthy in a planter.",
+      "pbr": {
+        "color": "#9a5638",
+        "pool": "#7e432b",
+        "break": "#b06a45",
+        "roughness": 0.9,
+        "clearcoat": 0,
+        "clearcoatRoughness": 0.8,
+        "speckle": 0.1,
+        "transmission": 0,
+        "runs": 0
+      }
+    }
+  ]
+}
