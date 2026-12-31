@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import { BASE, cookieOf, get, postJson, runner, sampleVariant, store } from './helpers';
+
+describe('rendering the theme', () => {
+  it('renders the home page with every section, the demo bar and CDN caching', async () => {
+    const response = await get('/');
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('vercel-cdn-cache-control')).toContain('s-maxage=3600');
+    expect(html).toContain('Theme demo rendered outside Shopify');
+    expect(html).toContain('https://github.com/Bibekshresstha/bisque');
+    for (const section of ['hero', 'wheel-throw', 'featured-collection', 'glaze-library', 'kiln-sequence', 'image-with-text', 'workshops', 'care-guide', 'featured-journal', 'faq', 'newsletter']) {
+      expect(html, section).toContain(`section-${section}`);
+    }
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).not.toMatch(/Translation missing|Liquid error/);
+    expect(html).toContain('rel="preload" as="image"');
+    // One newsletter, from the footer group, not a second one in the home template.
+    expect(html.match(/class="newsletter__form"/g)).toHaveLength(1);
+    // Six glazes sit in two rows of three: a whole number, or repeat() is invalid CSS.
+    expect(html).toContain('--glaze-cols: 3"');
+    // Sizes keep their unit on the same line without the t filter escaping an entity.
+    expect(html).not.toContain('&amp;nbsp;');
+    expect(html).toContain('Mug, 10\u00a0cm tall');
+    // A local face sized like the body font holds line breaks while the web fonts load.
+    expect(html).toMatch(/font-family: 'Bisque body fallback';\s*src: local\('Arial'\)[^}]*size-adjust: 85\.2%/);
+    expect(html).toContain(`--font-body: "Alegreya Sans", 'Bisque body fallback', sans-serif;`);
+  });
+
+  it('hands the scenes their profile and glaze data as valid JSON', async () => {
+    const html = await (await get('/')).text();
+    const blobs = [...html.matchAll(/<script type="application\/json" data-scene-data>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+    expect(blobs.length).toBeGreaterThanOrEqual(3);
+    for (const blob of blobs) expect(() => JSON.parse(blob)).not.toThrow();
+    const kiln = blobs.map((blob) => JSON.parse(blob) as { form?: { form?: string }; glaze?: { pbr?: unknown } }).find((data) => data.glaze);
+    expect(kiln?.form?.form).toBe('wheel-vase');
+    expect(kiln?.glaze?.pbr).toBeTruthy();
+  });
+
+  it('renders pots with the selected variant, studio details and JSON-LD', async () => {
+    const tenmoku = store.product('tea-bowl')!.variants[0];
+    const html = await (await get(`/products/tea-bowl?variant=${tenmoku.id}`)).text();
+    expect(html).toMatch(new RegExp(`name="id"\\s+value="${tenmoku.id}"[^>]*data-option-value="Tenmoku"[^>]*checked`));
+    expect(html).toContain('Bowl, thrown by Mara Holm');
+    expect(html).toContain('Cone 6, fired twice');
+    expect(html).toContain('<dd>Red iron stoneware</dd>');
+    expect(html).toContain('Food safe, microwave safe');
+    expect(html).toContain('"@type": "Product"');
+  });
+
+  it('versions photo and model URLs by content, since the CDN caches them for a year', async () => {
+    const html = await (await get('/products/tea-bowl')).text();
+    expect(html).toMatch(/\/cdn\/images\/tea-bowl--tenmoku-1200\.webp\?v=[0-9a-f]{10}/);
+    expect(html).toMatch(/\/cdn\/models\/tea-bowl\.glb\?v=[0-9a-f]{10}/);
+    expect(html).not.toMatch(/\/cdn\/images\/[a-z0-9-]+\.webp["\s]/);
+  });
+
+  it('shows per-variant sizes on the footed planter', async () => {
+    const html = await (await get('/products/footed-planter')).text();
+    expect(html).toContain('data-spec="height"');
+    expect(html).toContain('data-drawing-for=');
+    expect(html).not.toContain('Food safe');
+  });
+
+  it('renders the wheel class as a class, not a pot', async () => {
+    const html = await (await get('/products/intro-to-the-wheel')).text();
+    expect(html).toContain('Wheel class with Teo Varga');
+    expect(html).toContain('<h2 class="product__subhead">The class</h2>');
+    expect(html).toContain('3 hours');
+    expect(html).toContain('Complete beginners');
+    expect(html).not.toContain('thrown by');
+    expect(html).not.toContain('Cone 6, fired twice');
+  });
+
+  it('marks one-of-a-kind pieces', async () => {
+    const html = await (await get('/products/moon-jar-no-7')).text();
+    expect(html).toContain('One of a kind, there is only this one');
+  });
+
+  it('renders form classes like Shopify: a class parameter replaces the default', async () => {
+    const contact = await (await get('/pages/contact')).text();
+    expect(contact).toMatch(/<form[^>]*id="ContactForm"[^>]*class="contact-form"/);
+    expect(contact).toMatch(/<form[^>]*id="Newsletter-[^"]*"[^>]*class="newsletter__form"/);
+    const product = await (await get('/products/tea-bowl')).text();
+    expect(product).toMatch(/<form[^>]*class="shopify-product-form"/);
+  });
+
+  it('renders every template without Liquid errors or missing translations', async () => {
+    const paths = ['/collections/all', '/collections/vases', '/collections', '/pages/about', '/pages/care', '/blogs/journal', '/blogs/journal/two-firings', '/cart', '/search?q=celadon', '/gift_cards/demo'];
+    for (const path of paths) {
+      const response = await get(path);
+      if (response.status === 404 && path.startsWith('/gift_cards')) continue;
+      const html = await response.text();
+      expect(response.status, path).toBe(200);
+      expect(html, path).not.toMatch(/Translation missing|Liquid error/);
+      expect(html.match(/<h1[\s>]/g), path).toHaveLength(1);
+    }
+  });
+
+  it('says an empty cart is empty once', async () => {
+    const html = await (await get('/cart')).text();
+    // The page section only: the header icon's label and the closed drawer say it too.
+    const main = /<cart-items[^>]*class="cart-page"[\s\S]*?<\/cart-items>/.exec(html)![0];
+    const head = /<header class="section-head">[\s\S]*?<\/header>/.exec(html.slice(html.indexOf('shopify-section-template--')))![0];
+    expect(main.match(/Your cart is empty/g)).toHaveLength(1);
+    expect(head).not.toContain('Your cart is empty');
+  });
+
+  it('serves 404s with the 404 template', async () => {
+    const response = await get('/products/not-a-pot');
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain('on the shelf');
+  });
+
+  it('answers the Section Rendering API with several sections as JSON', async () => {
+    const response = await get('/?sections=cart-icon-bubble,predictive-search,nope');
+    const json = (await response.json()) as Record<string, string | null>;
+    expect(json['cart-icon-bubble']).toContain('shopify-section-cart-icon-bubble');
+    expect(json.nope).toBeNull();
+  });
+
+  it('renders cart sections with the real cart, privately', async () => {
+    const added = await postJson('/cart/add.js', { id: sampleVariant('bud-vase'), quantity: 1 });
+    const response = await get('/?sections=cart-drawer', cookieOf(added));
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(((await response.json()) as Record<string, string>)['cart-drawer']).toContain('Bud Vase');
+    const page = await get('/', cookieOf(added));
+    expect(await page.text()).not.toContain('class="cart-count"');
+  });
+
+  it('serves predictive search as a section and as JSON', async () => {
+    const html = await (await get('/search/suggest?q=moon&section_id=predictive-search')).text();
+    expect(html).toContain('href="/products/moon-jar-no-7"');
+    expect(html).toContain('<mark class="highlight">Moon</mark>');
+    const json = (await (await get('/search/suggest.json?q=bowl&resources[limit]=2')).json()) as {
+      resources: { results: { products: Array<{ title: string }>; queries: Array<{ text: string }> } };
+    };
+    expect(json.resources.results.products).toHaveLength(2);
+  });
+
+  it('fills product recommendations in the product template context', async () => {
+    const product = store.product('tea-bowl')!;
+    const page = await (await get('/products/tea-bowl')).text();
+    const id = /id="shopify-section-(template--\d+__related)"/.exec(page)![1];
+    const html = await (await get(`/recommendations/products?product_id=${product.id}&limit=4&intent=related&section_id=${id}`)).text();
+    expect(html).toContain('data-loaded');
+    expect(html).not.toContain('>Tea Bowl<');
+    expect(html.match(/class="card[\s"]/g)?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it('confirms newsletter sign-ups like Shopify (customer_posted)', async () => {
+    const response = await runner.handle(
+      new Request(`${BASE}/contact`, {
+        method: 'POST',
+        headers: { referer: `${BASE}/pages/about` },
+        body: new URLSearchParams({ form_type: 'customer', 'contact[email]': ['reader', 'example.com'].join('@') }),
+      }),
+    );
+    expect(response.headers.get('location')).toBe('/pages/about?customer_posted=true');
+    const html = await (await get('/pages/about?customer_posted=true')).text();
+    expect(html).toContain('The next letter goes out when the kiln opens');
+  });
+
+  it('publishes a sitemap and robots.txt', async () => {
+    const sitemap = await (await get('/sitemap.xml')).text();
+    expect(sitemap).toContain(`${BASE}/products/moon-jar-no-7`);
+    expect(sitemap).toContain(`${BASE}/collections/classes`);
+    expect(sitemap).not.toContain('demo-checkout');
+    expect(await (await get('/robots.txt')).text()).toContain(`Sitemap: ${BASE}/sitemap.xml`);
+  });
+});
