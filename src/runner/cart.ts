@@ -97,6 +97,32 @@ function toQuantity(value: unknown, fallback: number): number {
 
 export type AddItem = { id: unknown; quantity?: unknown; properties?: unknown };
 
+/* Stock, as Shopify sells a variant that tracks inventory and stops at zero ("deny"): every
+   variant in the demo catalog does (the seed sets the same on the store). Lines that differ only
+   by their properties share the variant's stock. A request that would go over it is refused
+   whole, with a 422 the theme shows; the cart keeps what it had. */
+function stockOf(store: Store, variantId: number): { stock: number; name: string } | null {
+  const found = store.variantsById.get(variantId);
+  const stock = found?.variant.inventory_quantity;
+  if (!found || typeof stock !== 'number') return null;
+  const { product, variant } = found;
+  const name = product.variants.length > 1 ? `${product.title} - ${variant.title}` : product.title;
+  return { stock: Math.max(0, stock), name };
+}
+
+const inCart = (lines: CartLine[], variantId: number) =>
+  lines.reduce((sum, line) => (line.variantId === variantId ? sum + line.quantity : sum), 0);
+
+/** Throws when the lines hold more of a variant than its stock (for absolute quantities). */
+function checkStock(lines: CartLine[], store: Store): void {
+  for (const variantId of new Set(lines.map((line) => line.variantId))) {
+    const limit = stockOf(store, variantId);
+    if (limit && inCart(lines, variantId) > limit.stock) {
+      throw new CartError(422, `You can only add ${limit.stock} ${limit.name} to the cart.`);
+    }
+  }
+}
+
 /** /cart/add.js: adds each item (merging into an identical line). Returns the lines touched. */
 export function addItems(state: CartState, items: AddItem[], store: Store): { state: CartState; touched: CartLine[] } {
   if (items.length === 0) throw new CartError(422, 'No items were given to add.');
@@ -108,6 +134,15 @@ export function addItems(state: CartState, items: AddItem[], store: Store): { st
     if (!found) throw new CartError(404, 'That product is no longer available.');
     if (!found.variant.available) throw new CartError(422, `${found.product.title} is sold out.`);
     const quantity = toQuantity(item.quantity, 1) || 1;
+    const limit = stockOf(store, variantId);
+    if (limit) {
+      const already = inCart(lines, variantId);
+      if (already + quantity > limit.stock) {
+        if (already >= limit.stock) throw new CartError(422, `All ${limit.stock} ${limit.name} are in your cart.`);
+        const more = already > 0 ? ' more' : '';
+        throw new CartError(422, `You can only add ${limit.stock - already}${more} ${limit.name} to the cart.`);
+      }
+    }
     const candidate: CartLine = { variantId, quantity, properties: cleanProperties(item.properties) };
     const existing = lines.find((line) => lineKey(line) === lineKey(candidate));
     if (existing) {
@@ -127,6 +162,7 @@ export function addItems(state: CartState, items: AddItem[], store: Store): { st
 export function changeLine(
   state: CartState,
   input: { id?: unknown; line?: unknown; quantity?: unknown; properties?: unknown },
+  store: Store,
 ): CartState {
   const lines = state.lines.map((line) => ({ ...line }));
   let index = -1;
@@ -142,8 +178,11 @@ export function changeLine(
   }
   const quantity = toQuantity(input.quantity, lines[index].quantity);
   if (input.properties !== undefined) lines[index].properties = cleanProperties(input.properties);
+  const grows = quantity > lines[index].quantity;
   if (quantity === 0) lines.splice(index, 1);
   else lines[index].quantity = Math.min(MAX_QUANTITY, quantity);
+  // Only a rise is checked: going down (or a cart saved before the stock fell) is always allowed.
+  if (grows) checkStock(lines, store);
   return { ...state, lines };
 }
 
@@ -173,6 +212,9 @@ export function updateCart(
     }
     lines = lines.filter((line) => line.quantity > 0);
   }
+  // As in changeLine, only the variants that went up are held to their stock.
+  const grown = new Set(lines.filter((line) => inCart(lines, line.variantId) > inCart(state.lines, line.variantId)).map((line) => line.variantId));
+  checkStock(lines.filter((line) => grown.has(line.variantId)), store);
   const note = typeof input.note === 'string' ? input.note.slice(0, 500) : state.note;
   const attributes = { ...state.attributes };
   if (input.attributes && typeof input.attributes === 'object') {

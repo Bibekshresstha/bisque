@@ -40,6 +40,23 @@ function enqueue(task) {
   return queue;
 }
 
+/* The cart's refusals (more than the stock, a line gone in another tab) show inside the drawer
+   or the cart page: the toast sits under the open drawer. Any new change clears them. */
+let shownFor = 0;
+
+function clearErrors() {
+  shownFor += 1;
+  for (const slot of document.querySelectorAll('[data-line-error], [data-cart-error]')) slot.textContent = '';
+}
+
+function showError(key, message) {
+  const inputs = document.querySelectorAll(`input[data-line-key="${CSS.escape(key)}"]`);
+  let slots = [...inputs].map((input) => input.closest('.cart-line')?.querySelector('[data-line-error]')).filter(Boolean);
+  if (slots.length === 0) slots = [...document.querySelectorAll('[data-cart-error]')];
+  if (slots.length === 0) toast(message);
+  for (const slot of slots) slot.textContent = message;
+}
+
 async function sendLine(key, quantity) {
   try {
     await cart.change(key, quantity);
@@ -50,11 +67,13 @@ async function sendLine(key, quantity) {
       if (!isLeaving()) toast(error.message);
       return;
     }
-    // The cart refused: the line may already be gone (another tab). The cart's own state wins.
+    // The cart refused: the line may already be gone (another tab), or the stock is lower. The
+    // cart's own state wins: show it again, then say why under the line.
     if (wanted.get(key) === quantity) wanted.delete(key);
     if (!isLeaving()) {
-      toast(error.message);
-      cart.refresh().catch(() => {});
+      const ticket = shownFor;
+      await cart.refresh().catch(() => {});
+      if (ticket === shownFor && !isLeaving()) showError(key, error.message);
     }
     return;
   } finally {
@@ -173,6 +192,7 @@ class CartItems extends HTMLElement {
     const remove = event.target.closest('[data-remove-line]');
     if (remove) {
       event.preventDefault();
+      clearErrors();
       wanted.set(remove.dataset.removeLine, 0);
       flush();
       return;
@@ -188,6 +208,7 @@ class CartItems extends HTMLElement {
   want(key, value) {
     const quantity = Math.max(0, Math.floor(Number(value)));
     if (!key || !Number.isFinite(quantity)) return;
+    clearErrors();
     wanted.set(key, quantity);
     clearTimeout(timer);
     timer = setTimeout(flush, STEP_DELAY);

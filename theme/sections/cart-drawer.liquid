@@ -23,6 +23,8 @@
         </div>
       {%- endif -%}
     </div>
+    {%- comment -%} Outside the re-rendered parts: a refusal for a line that is no longer shown. {%- endcomment -%}
+    <p class="cart-error form-message form-message--error" role="alert" data-cart-error></p>
     <div class="drawer__foot" data-cart-part="foot"{% if cart.item_count == 0 %} hidden{% endif %}>
       {%- if settings.cart_gift_note -%}
         <details class="gift-note"{% if cart.note != blank %} open{% endif %}>

@@ -139,6 +139,54 @@ test('books a seat on a wheel class', async ({ page }) => {
   await expect(drawer.locator('.cart-line')).toContainText('Sun, Jan 24, 2027, 10:00 AM');
 });
 
+// A date with 2 seats left takes 2 bookings, not 3: the cart answers 422 like Shopify, and the
+// drawer, the cart page and the product page all say why.
+test('books no more seats than a date has left', async ({ page }) => {
+  const refusal = 'You can only add 2 Intro to the Wheel - Sun, Jan 17, 2027, 10:00 AM to the cart.';
+  await page.goto('/products/intro-to-the-wheel');
+  const info = page.locator('.product__info');
+  await info.locator('label', { hasText: 'Sun, Jan 17, 2027' }).click();
+  await expect(info.locator('[data-stock]')).toContainText('2 seats left');
+  await info.getByRole('button', { name: 'Book a seat' }).click();
+
+  const drawer = page.locator('#CartDrawer');
+  const seat = 'Intro to the Wheel, Sun, Jan 17, 2027, 10:00 AM';
+  const more = drawer.getByRole('button', { name: `One more ${seat}` });
+  const quantity = drawer.getByLabel(`Quantity of ${seat}`);
+  const answered = (status: number) => page.waitForResponse((response) => response.url().includes('/cart/change.js') && response.status() === status);
+  await expect(quantity).toHaveValue('1');
+  await Promise.all([answered(200), more.click()]);
+  await expect(quantity).toHaveValue('2');
+  await Promise.all([answered(422), more.click()]);
+  await expect(drawer.getByRole('alert')).toHaveText(refusal);
+  await expect(quantity).toHaveValue('2');
+  await expect(quantity).toHaveAccessibleDescription(refusal);
+  // The next change clears it.
+  await Promise.all([answered(200), drawer.getByRole('button', { name: `One fewer ${seat}` }).click()]);
+  await expect(drawer.getByRole('alert')).toHaveCount(0);
+  await expect(quantity).toHaveValue('1');
+  await Promise.all([answered(200), more.click()]);
+  await expect(quantity).toHaveValue('2');
+  await drawer.getByRole('button', { name: 'Close' }).click();
+
+  // The product page: the third booking is refused with the cart's own words.
+  await info.getByRole('button', { name: 'Book a seat' }).click();
+  await expect(page.locator('[data-toast]')).toHaveText('All 2 Intro to the Wheel - Sun, Jan 17, 2027, 10:00 AM are in your cart.');
+  await expect(drawer).toBeHidden();
+
+  // The cart page.
+  await page.goto('/cart');
+  const cartPage = page.locator('.cart-page');
+  await Promise.all([answered(422), cartPage.getByRole('button', { name: `One more ${seat}` }).click()]);
+  await expect(cartPage.getByRole('alert')).toHaveText(refusal);
+  await expect(cartPage.getByLabel(`Quantity of ${seat}`)).toHaveValue('2');
+
+  // The browser reports each refused request on the console; those three are expected here.
+  const refused = errors.filter((text) => /status of 422/.test(text));
+  expect(refused.length).toBeLessThanOrEqual(3);
+  errors.splice(0, errors.length, ...errors.filter((text) => !/status of 422/.test(text)));
+});
+
 // Tablets held upright and phones held sideways used to get the one-column page, with every
 // photo stacked above the name: Add to cart sat three or four screens down.
 for (const [held, viewport] of [

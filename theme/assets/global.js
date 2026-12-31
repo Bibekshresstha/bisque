@@ -77,7 +77,9 @@ async function cartRequest(path, body, { quiet = false } = {}) {
   });
   const json = await response.json();
   if (!response.ok || json.status) {
-    throw new Error(json.description || json.message || strings.cartError || 'Cart error');
+    // Shopify says why in `description` (add.js) or `errors` (change.js); `message` is a heading.
+    const reason = json.description || (typeof json.errors === 'string' && json.errors);
+    throw new Error(reason || json.message || strings.cartError || 'Cart error');
   }
   applySections(json.sections);
   if (!quiet) bumpCount();

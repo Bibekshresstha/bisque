@@ -25,11 +25,11 @@ describe('cookie cart', () => {
 
   it('changes and removes lines by line number or key', () => {
     let { state } = addItems(emptyCart(), [{ id: mug }, { id: bowl }], store);
-    state = changeLine(state, { line: 2, quantity: 4 });
+    state = changeLine(state, { line: 2, quantity: 4 }, store);
     expect(state.lines[1].quantity).toBe(4);
-    state = changeLine(state, { id: lineKey(state.lines[0]), quantity: 0 });
+    state = changeLine(state, { id: lineKey(state.lines[0]), quantity: 0 }, store);
     expect(state.lines.map((line) => line.variantId)).toEqual([bowl]);
-    expect(() => changeLine(state, { line: 9, quantity: 1 })).toThrow();
+    expect(() => changeLine(state, { line: 9, quantity: 1 }, store)).toThrow();
   });
 
   it('updates quantities, the note and attributes', () => {
@@ -105,6 +105,50 @@ describe('AJAX Cart API', () => {
     const response = await postJson('/cart/add.js', { id: 12345, quantity: 1 });
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ message: 'Cart Error' });
+  });
+
+  it('sells no more than the stock, like a Shopify variant that tracks inventory and denies overselling', async () => {
+    // The first wheel class date has 2 seats left (the product page says so).
+    const date = store.product('intro-to-the-wheel')!.variants[0];
+    expect(date.inventory_quantity).toBe(2);
+    const name = `Intro to the Wheel - ${date.title}`;
+
+    const tooMany = await postJson('/cart/add.js', { id: date.id, quantity: 3 });
+    expect(tooMany.status).toBe(422);
+    expect(tooMany.headers.get('set-cookie')).toBeNull();
+    expect(await tooMany.json()).toEqual({ status: 422, message: 'Cart Error', description: `You can only add 2 ${name} to the cart.` });
+
+    const one = await postJson('/cart/add.js', { id: date.id, quantity: 1 });
+    const oneMore = await postJson('/cart/add.js', { id: date.id, quantity: 2 }, cookieOf(one));
+    expect(((await oneMore.json()) as { description: string }).description).toBe(`You can only add 1 more ${name} to the cart.`);
+    const two = await postJson('/cart/add.js', { id: date.id, quantity: 1 }, cookieOf(one));
+    expect(two.status).toBe(200);
+    const third = await postJson('/cart/add.js', { id: date.id, quantity: 1 }, cookieOf(two));
+    expect(third.status).toBe(422);
+    expect(((await third.json()) as { description: string }).description).toBe(`All 2 ${name} are in your cart.`);
+
+    // change.js and update.js refuse a rise past the stock and leave the cart as it was.
+    const cookie = cookieOf(two);
+    const raised = await postJson('/cart/change.js', { line: 1, quantity: 3 }, cookie);
+    expect(raised.status).toBe(422);
+    expect(await raised.json()).toMatchObject({ status: 422, message: 'Cart Error', description: `You can only add 2 ${name} to the cart.` });
+    const updated = await postJson('/cart/update.js', { updates: { [date.id]: 5 } }, cookie);
+    expect(updated.status).toBe(422);
+    const read = (await (await get('/cart.js', cookie)).json()) as { items: Array<{ quantity: number }> };
+    expect(read.items.map((item) => item.quantity)).toEqual([2]);
+
+    // Going down is always fine, and other lines are not held to this date's stock.
+    const fewer = await postJson('/cart/change.js', { line: 1, quantity: 1 }, cookie);
+    expect(fewer.status).toBe(200);
+    const mugs = await postJson('/cart/update.js', { updates: { [mug]: 6 } }, cookieOf(fewer));
+    expect(((await mugs.json()) as { item_count: number }).item_count).toBe(7);
+  });
+
+  it('holds lines that differ only by their properties to the stock they share', () => {
+    const date = store.product('intro-to-the-wheel')!.variants[0].id;
+    const { state } = addItems(emptyCart(), [{ id: date, properties: { Name: 'Ana' } }, { id: date, properties: { Name: 'Ben' } }], store);
+    expect(() => addItems(state, [{ id: date, properties: { Name: 'Cy' } }], store)).toThrow(/All 2 Intro to the Wheel/);
+    expect(() => changeLine(state, { line: 1, quantity: 2 }, store)).toThrow(/only add 2/);
   });
 
   it('redirects form posts to the cart page', async () => {

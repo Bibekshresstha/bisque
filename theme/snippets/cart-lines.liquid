@@ -53,6 +53,7 @@
               max="99"
               value="{{ item.quantity }}"
               data-line-key="{{ item.key }}"
+              aria-describedby="{{ input_id }}-error"
             >
             <button type="button" data-step="1" id="{{ input_id }}-plus">
               {% render 'icon', name: 'plus' %}
@@ -65,6 +66,8 @@
             <span class="visually-hidden">{{ 'cart.line.remove_named' | t: title: line_name }}</span>
           </a>
         </div>
+        {%- comment -%} Filled by cart-items.js when the cart refuses a change to this line (more than the stock). {%- endcomment -%}
+        <p class="cart-line__error form-message form-message--error" id="{{ input_id }}-error" role="alert" data-line-error></p>
       </div>
       <p class="cart-line__price price">{{ item.final_line_price | money }}</p>
     </li>

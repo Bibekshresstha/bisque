@@ -11,6 +11,8 @@
     </header>
 
     <cart-items data-module="{{ 'cart-items.js' | asset_url }}" class="cart-page">
+      {%- comment -%} Outside the re-rendered parts: a refusal for a line that is no longer shown. {%- endcomment -%}
+      <p class="cart-error form-message form-message--error" role="alert" data-cart-error></p>
       <div data-cart-part="page-lines">
         {%- if cart.item_count > 0 -%}
           {% render 'cart-lines', id_prefix: 'Page' %}

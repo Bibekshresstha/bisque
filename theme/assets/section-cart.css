@@ -53,6 +53,23 @@
   font-variant-numeric: lining-nums tabular-nums;
   text-align: right;
 }
+/* The cart's refusal (more than the stock), under the line it concerns until the next change.
+   Empty, it is hidden; filling it shows it, and its alert role has it read out. */
+.cart-line__error,
+.cart-error {
+  margin: var(--space-2) 0 0;
+}
+.cart-line__error:empty,
+.cart-error:empty {
+  display: none;
+}
+.cart-drawer .cart-error {
+  margin: 0 var(--space-4) var(--space-3);
+}
+.cart-page .cart-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 @media (max-width: 419px) {
   .cart-line {
     grid-template-columns: 4.5rem minmax(0, 1fr);

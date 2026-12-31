@@ -715,7 +715,7 @@ export class Runner {
         break;
       }
       case 'cart-change':
-        next = changeLine(cart, body);
+        next = changeLine(cart, body, this.store);
         break;
       case 'cart-update':
         next = updateCart(cart, body, this.store);
