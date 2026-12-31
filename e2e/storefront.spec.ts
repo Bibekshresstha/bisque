@@ -163,6 +163,38 @@ test('the featured planter turns in 3D in the glaze the shopper picked', async (
   await expect(page.locator('#CartDrawer .cart-line')).toContainText('Unglazed');
 });
 
+test('every control is at least 24 by 24 px (WCAG 2.5.8)', async ({ page }) => {
+  // Links inside a sentence are exempt; a visually hidden radio or checkbox is measured by its label.
+  const smallTargets = () =>
+    page.evaluate(() => {
+      const small: string[] = [];
+      const controls = 'a[href], button, select, textarea, input:not([type=hidden]), summary, label';
+      for (const el of document.querySelectorAll<HTMLElement>(controls)) {
+        if (el instanceof HTMLLabelElement && !el.control?.matches('[type=radio], [type=checkbox]')) continue;
+        if (el.matches('[type=radio], [type=checkbox]') && el.getBoundingClientRect().width <= 1) continue;
+        if (el.closest('[hidden], [inert], dialog:not([open])')) continue;
+        const box = el.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0 || getComputedStyle(el).visibility === 'hidden') continue;
+        if (box.width >= 24 && box.height >= 24) continue;
+        const parent = el.parentElement!;
+        const inSentence = el.tagName === 'A' && getComputedStyle(el).display === 'inline' && /^(P|LI|SPAN|DD|TD)$/.test(parent.tagName) && parent.textContent!.trim().length > el.textContent!.trim().length + 2;
+        if (!inSentence) small.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`);
+      }
+      return small;
+    });
+  for (const path of ['/', '/collections/tableware?page=2', '/search?q=bowl', '/cart', '/products/cereal-bowl']) {
+    await page.goto(path);
+    expect(await smallTargets(), path).toEqual([]);
+  }
+  await page.locator('.product__info').getByRole('button', { name: 'Add to cart' }).click();
+  await expect(page.locator('#CartDrawer .cart-line')).toHaveCount(1);
+  expect(await smallTargets(), 'cart drawer').toEqual([]);
+  await page.locator('#CartDrawer [data-close-dialog]').click();
+  await page.goto('/collections/tableware');
+  await openFilters(page);
+  expect(await smallTargets(), 'filters').toEqual([]);
+});
+
 test.describe('the 3D scenes', () => {
   test('come alive over their posters when motion and WebGL are allowed', async ({ page }) => {
     await page.goto('/');

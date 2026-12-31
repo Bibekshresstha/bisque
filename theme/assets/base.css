@@ -386,6 +386,21 @@ b {
 .link--quiet {
   color: var(--color-muted);
 }
+/* Target size (WCAG 2.2, 2.5.8): link-style controls are at least 24 px tall. A link inside a
+   sentence is exempt; a text link that stands on its own is an inline-block so the minimum holds. */
+.link {
+  min-height: 24px;
+}
+.section-head__aside .link {
+  display: inline-block;
+}
+/* Short standalone links (breadcrumbs, the announcement, the footer credit) stay inline; vertical
+   padding grows their tap box to 24 px without moving the line around them. */
+.breadcrumbs a,
+.announcement a,
+.footer__credit a {
+  padding-block: max(0px, calc((24px - 1em) / 2));
+}
 .icon-button {
   display: inline-grid;
   place-items: center;
@@ -979,6 +994,8 @@ body:has(.header-wrapper--sticky) {
   gap: var(--space-1);
 }
 .predictive__list a {
+  display: block;
+  min-height: 24px;
   text-decoration: none;
 }
 .predictive__list a:hover,
