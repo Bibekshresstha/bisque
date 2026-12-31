@@ -116,6 +116,23 @@ function applyGlaze(viewer, glaze) {
   if (names.includes(glaze)) viewer.variantName = glaze;
 }
 
+/** Shopify's model viewer draws with WebGL 2 (the three.js inside it has no WebGL 1 path). Without
+    it the viewer opens as an empty tile and logs "Error creating WebGL context", so the photo stays
+    and a short note says why. Asked once, only on pages with a model; the probe context is let go. */
+let drawsWebGL;
+function canDraw3D() {
+  if (drawsWebGL === undefined) {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      drawsWebGL = Boolean(gl);
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      drawsWebGL = false;
+    }
+  }
+  return drawsWebGL;
+}
+
 function openModel(button) {
   const plate = button.closest('.product__plate');
   const template = plate?.querySelector('[data-model-template]');
@@ -161,8 +178,11 @@ function openLeadModel(button) {
 
 function setupMedia() {
   const canLoad = typeof window.Shopify?.loadFeatures === 'function';
-  for (const button of document.querySelectorAll('[data-model-open], [data-model-lead]')) {
-    if (canLoad) button.hidden = false;
+  const buttons = document.querySelectorAll('[data-model-open], [data-model-lead]');
+  if (canLoad && buttons.length > 0) {
+    const draws = canDraw3D();
+    for (const button of buttons) button.hidden = !draws;
+    for (const note of document.querySelectorAll('[data-model-unavailable]')) note.hidden = draws;
   }
   document.addEventListener('click', (event) => {
     const lead = event.target.closest('[data-model-lead]');

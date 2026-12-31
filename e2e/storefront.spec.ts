@@ -208,6 +208,31 @@ test('the 3D plate fits the screen and opens in view', async ({ page, isMobile }
   await expect.poll(async () => (await fits()).inView).toBe(true);
 });
 
+test('without WebGL the photo stays and a note replaces Turn it in 3D', async ({ page }) => {
+  // The viewer used to open as an empty beige tile and log "Error creating WebGL context".
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    // @ts-expect-error -- narrowing the overloads is not the point of this stub
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...rest: unknown[]) {
+      return type.startsWith('webgl') ? null : getContext.call(this, type, ...rest);
+    };
+  });
+  await page.goto('/products/bud-vase');
+  const plate = page.locator('.product__plate-item--model .product__plate');
+  await plate.scrollIntoViewIfNeeded();
+  await expect(plate.getByText("3D isn't available on this device")).toBeVisible();
+  await expect(plate.locator('img')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn it in 3D' })).toHaveCount(0);
+
+  await page.goto('/');
+  const planter = page.locator('.section-featured-product').filter({ hasText: 'Footed Planter' });
+  await planter.scrollIntoViewIfNeeded();
+  // One note on the lead plate; the model's own plate waits out of sight behind it.
+  await expect(planter.getByText("3D isn't available on this device").filter({ visible: true })).toHaveCount(1);
+  await expect(planter.getByRole('button', { name: 'Turn it in 3D' })).toHaveCount(0);
+  expect(await page.locator('model-viewer').count()).toBe(0);
+});
+
 test('filters tableware by price with the range slider', async ({ page, isMobile }) => {
   await page.goto('/collections/tableware');
   await openFilters(page);

@@ -90,6 +90,7 @@
       "thrown_by": "{{ kind }}, thrown by {{ maker }}",
       "sold": "Sold",
       "view_3d": "Turn it in 3D",
+      "view_3d_unavailable": "3D isn't available on this device",
       "view_in_space": "See it in your space",
       "media_count": {
         "one": "1 picture",
