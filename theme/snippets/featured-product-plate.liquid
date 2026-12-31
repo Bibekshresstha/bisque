@@ -1,0 +1,20 @@
+{%- doc -%}
+  One plate in the featured product's photo stack (only the first one shows).
+
+  @param {object} media - the product media
+  @param {string} title - the product title, the fallback alt text
+{%- enddoc -%}
+{%- assign alt = media.alt | default: title -%}
+<li class="product__plate-item" data-media-id="{{ media.id }}">
+  <figure class="product__plate media" style="--ratio: {{ media.preview_image.aspect_ratio | default: 0.8 }}">
+    {{
+      media.preview_image
+      | image_url: width: 1400
+      | image_tag:
+        sizes: '(min-width: 990px) 46vw, 88vw',
+        widths: '540, 720, 960, 1200, 1400',
+        loading: 'lazy',
+        alt: alt
+    }}
+  </figure>
+</li>

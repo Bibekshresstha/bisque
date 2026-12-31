@@ -10,7 +10,7 @@ The demo is the real `theme/` folder rendered outside Shopify by a small Liquid 
 
 ## What it is
 
-- A complete theme: `layout/`, JSON templates for every storefront page plus `gift_card.liquid`, header and footer section groups, 30 sections, 18 snippets, five colour schemes (one is a dark kiln scheme), `en.default.json` with schema translations, and font and unit settings (cm or inches, ml or fl oz).
+- A complete theme: `layout/`, JSON templates for every storefront page plus `gift_card.liquid`, header and footer section groups, 32 sections, 21 snippets, five colour schemes (one is a dark kiln scheme), `en.default.json` with schema translations, and font and unit settings (cm or inches, ml or fl oz).
 - Pottery data comes from metafields in the `bisque` namespace (clay body, cone, maker, edition, kiln firing, food, dishwasher and microwave safety, height, width, capacity, the pot's lathe profile, class length, seats and level) and from a `glaze` metaobject (name, swatch, finish, cone, description and the 3D material). Every section falls back cleanly when a product has none, so a plain product still looks right.
 - One profile, three uses: a pot's outline lives in `data/forms.json` (and in the `bisque.profile` metafield). The same numbers build the GLB for Shopify's 3D media, the live scenes on the home page, and the scale drawing on the product page.
 - Real OS 2.0 patterns: Section Rendering API for the cart drawer, the header count and the filters; `{% form 'product' %}`; `collection.filters` with Shopify filter URLs; predictive search through `/search/suggest`; `model_viewer_tag` and `Shopify.loadFeatures` for 3D media; Shopify-XR for AR; product recommendations through `/recommendations/products`.
@@ -30,8 +30,10 @@ The demo is the real `theme/` folder rendered outside Shopify by a small Liquid 
 | Wheel classes | The class product's length, group size and level, then each date with the seats left and a "Book a seat" link |
 | Care guide | Short care blocks (dishwasher and microwave, oven, sudden changes, the foot ring, vases, planters) with a link to the full page |
 | Cart drawer, cart page | Free-shipping progress, quantity steppers, the glaze on every line |
+| Search results | The same filters, sort, chips and phone drawer as the product grid, keeping the search terms |
+| Featured product | One piece anywhere on a page: plate, glaze and size pickers, buy buttons, app blocks and Custom Liquid blocks; the page URL stays put |
 | Predictive search | Combobox with keyboard navigation: suggestions, pots, collections, pages and journal posts |
-| Also | Featured collection, journal posts, image with text (with facts), FAQ (with FAQPage data), rich text, newsletter, contact form, announcement bar, recommendations, search, blog, article, page, collections list, 404, password, gift card |
+| Also | Custom Liquid, featured collection, journal posts, image with text (with facts), FAQ (with FAQPage data), rich text, newsletter, contact form, announcement bar, recommendations, blog, article, page, collections list, 404, password, gift card |
 
 ### The 3D
 
@@ -70,7 +72,7 @@ flowchart LR
 - Fonts: only Alegreya and Alegreya Sans are bundled; other `font_picker` choices fall back to the generic family.
 - 3D: `model_viewer_tag` loads the same model-viewer build Shopify serves, but Shopify-XR is not available, so the AR button stays hidden in the demo. Shopify processes uploaded GLBs; whether it keeps `KHR_materials_variants` is checked at run time, and the model keeps its default glaze if not.
 - Filters, search relevance and recommendations are simple stand-ins for Search & Discovery and Shopify's recommendation engine.
-- No checkout, customer accounts, discounts or shipping rates. "Check out" lands on a page that says so.
+- No checkout, customer accounts, discounts or shipping rates. "Check out" lands on a page that says so. `payment_button` and `content_for_additional_checkout_buttons` print nothing, so the accelerated checkout buttons only appear on Shopify.
 
 ## Install on a store
 

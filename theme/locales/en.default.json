@@ -87,7 +87,8 @@
       "media_count": {
         "one": "1 picture",
         "other": "{{ count }} pictures and views"
-      }
+      },
+      "view_details": "View full details"
     },
     "card": {
       "class_line": "{{ length }}, up to {{ seats }} people",
@@ -287,5 +288,8 @@
       "shop_link": "Start shopping",
       "print": "Print this gift card"
     }
+  },
+  "onboarding": {
+    "product_title": "Your piece’s name"
   }
 }

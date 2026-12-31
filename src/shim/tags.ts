@@ -242,7 +242,8 @@ export function registerShopifyTags(engine: Liquid): void {
         };
         const scope: Record<string, unknown> = { paginate };
         if (this.path.length === 2 && root && typeof root === 'object') {
-          const view = Object.create(root) as Record<string, unknown>;
+          // LiquidJS reads only own properties of plain objects (ownPropertyOnly), so copy those; a Drop keeps its prototype.
+          const view = (Object.getPrototypeOf(root) === Object.prototype ? { ...root } : Object.create(root)) as Record<string, unknown>;
           Object.defineProperty(view, this.path[1], { value: slice, enumerable: true });
           scope[this.path[0]] = view;
         }

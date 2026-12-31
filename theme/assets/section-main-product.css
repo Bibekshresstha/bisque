@@ -212,6 +212,13 @@ input:focus-visible + .variants__option {
 .product__add {
   flex: 1;
 }
+/* Shopify draws the accelerated checkout buttons; the theme only spaces them. */
+.product__dynamic-checkout {
+  margin-top: var(--space-2);
+}
+.product__dynamic-checkout:empty {
+  display: none;
+}
 .product__stock {
   margin-top: var(--space-2);
   color: var(--color-muted);
@@ -318,5 +325,45 @@ input:focus-visible + .variants__option {
 @media (min-width: 990px) {
   .sticky-add {
     display: none;
+  }
+}
+
+/* Custom Liquid blocks: the merchant's code stays inside the card. */
+.product__custom {
+  min-width: 0;
+}
+
+/* Featured product: one lead plate beside the studio card. Picking a glaze moves that
+   glaze's photo to the front, the same as on the product page. */
+.product__plates--lead {
+  display: block;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.product__plates--lead > :not(:first-child) {
+  display: none;
+}
+.product--featured .product__title {
+  font-size: var(--h2);
+}
+.product__title-link {
+  color: inherit;
+  text-decoration: none;
+}
+.product__title-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.product__details-link {
+  justify-self: start;
+}
+@media (min-width: 990px) {
+  .product--featured {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .product--media-right .product__media {
+    order: 2;
   }
 }

@@ -26,7 +26,8 @@ class FacetForm extends HTMLElement {
       if (value !== '') params.append(key, String(value));
     }
     const sort = document.querySelector('[data-sort]');
-    if (sort && sort.value && sort.value !== 'manual') params.set('sort_by', sort.value);
+    // The default order stays out of the URL: "manual" on collections, "relevance" on search.
+    if (sort && sort.value && sort.value !== (sort.dataset.default || 'manual')) params.set('sort_by', sort.value);
     else params.delete('sort_by');
     const query = params.toString();
     navigate(`${window.location.pathname}${query ? `?${query}` : ''}`, this.sectionId);

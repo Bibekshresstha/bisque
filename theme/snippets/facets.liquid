@@ -4,9 +4,15 @@
 
   @param {object} results - the collection or search object
   @param {string} section_id - the section rendering this, for the Section Rendering API
+  @param {string} [terms] - on the search page, the search terms, kept with every filter change
+  @param {string} [types] - on the search page, the searched resource types, comma separated
 {%- enddoc -%}
 <facet-form class="facets" data-facets-part="filters" data-section="{{ section_id }}" data-module="{{ 'facets.js' | asset_url }}" data-module-eager>
   <form class="facets__form" id="FacetsForm-{{ section_id }}" action="{{ request.path }}" method="get">
+    {%- if terms != blank -%}
+      <input type="hidden" name="q" value="{{ terms | escape }}">
+      {%- if types != blank -%}<input type="hidden" name="type" value="{{ types | escape }}">{%- endif -%}
+    {%- endif -%}
     {%- for filter in results.filters -%}
       {%- assign filter_open = true -%}
       {%- if forloop.index > 3 and filter.active_values.size == 0 -%}

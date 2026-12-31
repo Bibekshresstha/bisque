@@ -53,9 +53,12 @@ class VariantPicker extends HTMLElement {
     const slot = scope.querySelector('[data-drawing-slot]');
     if (drawing && slot) slot.replaceChildren(drawing.content.cloneNode(true));
 
-    const url = new URL(window.location.href);
-    url.searchParams.set('variant', variant.id);
-    window.history.replaceState(window.history.state, '', url);
+    // On the product page the URL follows the variant; a featured product elsewhere leaves it alone.
+    if (this.dataset.updateUrl !== 'false') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('variant', variant.id);
+      window.history.replaceState(window.history.state, '', url);
+    }
     scope.dispatchEvent(new CustomEvent('variant:change', { bubbles: true, detail: { variant } }));
   }
 

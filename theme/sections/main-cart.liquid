@@ -41,6 +41,9 @@
           {%- form 'cart', cart, id: 'CartPageForm' -%}
             <button type="submit" name="checkout" class="button button--full">{{ 'cart.general.checkout' | t }}</button>
           {%- endform -%}
+          {%- if additional_checkout_buttons -%}
+            <div class="cart__dynamic-checkout">{{ content_for_additional_checkout_buttons }}</div>
+          {%- endif -%}
         </aside>
       {%- endif -%}
     </cart-items>

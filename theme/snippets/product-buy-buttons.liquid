@@ -1,0 +1,81 @@
+{%- doc -%}
+  Quantity, the add button, Shopify's accelerated checkout buttons and the stock line,
+  inside the product form.
+
+  @param {product} product - the product
+  @param {string} section_id - the section rendering this, for unique ids
+  @param {string} form_id - the id to give the product form
+  @param {object} block - the buy buttons block, for its editor attributes
+  @param {boolean} [show_dynamic_checkout] - show the accelerated checkout buttons
+  @param {boolean} [sticky] - true when the sticky add bar mirrors this form (product page)
+{%- enddoc -%}
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign single_option = false
+  if product.options.size == 1 and product.has_only_default_variant == false
+    assign single_option = true
+  endif
+  assign is_class = false
+  if product.type == 'Class'
+    assign is_class = true
+  endif
+  assign edition_handle = product.metafields.bisque.edition.value | handle
+-%}
+<product-form class="product__buy"{% if sticky %} data-sticky-source{% endif %} {{ block.shopify_attributes }}>
+  {%- form 'product', product, id: form_id, novalidate: 'novalidate' -%}
+    {%- unless single_option -%}
+      <input
+        type="hidden"
+        name="id"
+        value="{{ current_variant.id }}"
+        data-variant-id
+        {% unless product.has_only_default_variant %}disabled{% endunless %}
+      >
+    {%- endunless -%}
+    <div class="product__buy-row">
+      {%- unless is_class or edition_handle == 'one-of-a-kind' -%}
+        <div class="quantity">
+          <button type="button" data-qty-step="-1">
+            {% render 'icon', name: 'minus' %}
+            <span class="visually-hidden">{{ 'products.product.decrease' | t }}</span>
+          </button>
+          <label class="visually-hidden" for="Quantity-{{ section_id }}">{{ 'products.product.quantity' | t }}</label>
+          <input id="Quantity-{{ section_id }}" type="number" name="quantity" value="1" min="1" max="99" inputmode="numeric">
+          <button type="button" data-qty-step="1">
+            {% render 'icon', name: 'plus' %}
+            <span class="visually-hidden">{{ 'products.product.increase' | t }}</span>
+          </button>
+        </div>
+      {%- else -%}
+        <input type="hidden" name="quantity" value="1">
+      {%- endunless -%}
+      {%- liquid
+        if is_class
+          assign label_available = 'products.product.book_seat' | t
+          assign label_sold = 'products.product.class_full' | t
+        else
+          assign label_available = 'products.product.add_to_cart' | t
+          assign label_sold = 'products.product.sold_out' | t
+        endif
+      -%}
+      <button
+        type="submit"
+        class="button product__add"
+        {% unless current_variant.available %}aria-disabled="true"{% endunless %}
+        data-add-button
+        data-label-available="{{ label_available | escape }}"
+        data-label-sold="{{ label_sold | escape }}"
+      >
+        <span data-add-label>
+          {%- if current_variant.available -%}{{ label_available }}{%- else -%}{{ label_sold }}{%- endif -%}
+        </span>
+      </button>
+    </div>
+    {%- if show_dynamic_checkout -%}
+      <div class="product__dynamic-checkout">{{ form | payment_button }}</div>
+    {%- endif -%}
+  {%- endform -%}
+  <p class="product__stock text-sm" data-stock>
+    {%- render 'stock-line', product: product, variant: current_variant -%}
+  </p>
+</product-form>

@@ -26,7 +26,7 @@ import {
   type CartState,
 } from './cart.js';
 import { demoBar, demoHead } from './demo.js';
-import { applyFilters, buildFilters, parseFilters, SORT_OPTIONS, sortProducts } from './listing.js';
+import { applyFilters, buildFilters, parseFilters, SEARCH_SORT_OPTIONS, SORT_OPTIONS, sortProducts } from './listing.js';
 import {
   AllProductsDrop,
   ArticleDrop,
@@ -307,8 +307,19 @@ export class Runner {
         const hits = searchStore(this.store, query, types);
         const productHits = hits.flatMap((hit) => (hit.kind === 'product' ? [hit.product] : []));
         const filters = parseFilters(params);
-        const filteredProducts = new Set(applyFilters(productHits, filters).map((product) => product.handle));
-        const results = hits.flatMap<unknown>((hit) => {
+        const filtered = applyFilters(productHits, filters);
+        const filteredProducts = new Set(filtered.map((product) => product.handle));
+        // Shopify's search sorts by relevance or by price; a price order lists the products first.
+        const requestedSort = params.get('sort_by') ?? '';
+        const sortBy = SEARCH_SORT_OPTIONS.some((option) => option.value === requestedSort) ? requestedSort : 'relevance';
+        const ordered =
+          sortBy === 'relevance'
+            ? hits
+            : [
+                ...sortProducts(filtered, sortBy).map((product) => ({ kind: 'product' as const, score: 0, product })),
+                ...hits.filter((hit) => hit.kind !== 'product'),
+              ];
+        const results = ordered.flatMap<unknown>((hit) => {
           if (hit.kind === 'product') return filteredProducts.has(hit.product.handle) ? [factory.product(hit.product.handle)] : [];
           if (hit.kind === 'page') return [{ ...pageDrop(hit.page), object_type: 'page' }];
           const blog = new BlogDrop(factory, hit.blog);
@@ -321,9 +332,9 @@ export class Runner {
           results_count: results.length,
           types,
           filters: query.trim() ? buildFilters(productHits, filters, url.pathname, params) : [],
-          sort_by: 'relevance',
+          sort_by: sortBy,
           default_sort_by: 'relevance',
-          sort_options: [{ value: 'relevance', name: 'Relevance' }],
+          sort_options: SEARCH_SORT_OPTIONS,
         };
         title = query ? `Search: ${query}` : 'Search';
         description = null;

@@ -700,7 +700,13 @@
           }
         },
         "buy_buttons": {
-          "name": "Buy buttons"
+          "name": "Buy buttons",
+          "settings": {
+            "show_dynamic_checkout": {
+              "label": "Show dynamic checkout buttons",
+              "info": "Shows the payment methods available on your store, like Shop Pay or Apple Pay."
+            }
+          }
         },
         "description": {
           "name": "Description"
@@ -757,6 +763,15 @@
               "label": "Heading"
             }
           }
+        },
+        "custom_liquid": {
+          "name": "Custom Liquid",
+          "settings": {
+            "custom_liquid": {
+              "label": "Liquid code",
+              "info": "Add app snippets or other Liquid code to create advanced customizations."
+            }
+          }
         }
       }
     },
@@ -774,6 +789,13 @@
         },
         "padding_bottom": {
           "label": "Bottom padding"
+        },
+        "enable_filtering": {
+          "label": "Enable filtering",
+          "info": "Customize filters with the Search & Discovery app."
+        },
+        "enable_sorting": {
+          "label": "Enable sorting"
         }
       }
     },
@@ -1214,6 +1236,105 @@
       },
       "presets": {
         "name": "Wheel classes"
+      }
+    },
+    "custom_liquid": {
+      "name": "Custom Liquid",
+      "settings": {
+        "custom_liquid": {
+          "label": "Liquid code",
+          "info": "Add app snippets or other Liquid code to create advanced customizations."
+        },
+        "full_width": {
+          "label": "Full page width"
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "presets": {
+        "name": "Custom Liquid"
+      }
+    },
+    "featured_product": {
+      "name": "Featured product",
+      "settings": {
+        "product": {
+          "label": "Product"
+        },
+        "media_position": {
+          "label": "Photo position on large screens",
+          "options__1": {
+            "label": "Left"
+          },
+          "options__2": {
+            "label": "Right"
+          }
+        },
+        "color_scheme": {
+          "label": "Color scheme"
+        },
+        "header__1": {
+          "content": "Spacing"
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      },
+      "blocks": {
+        "title": {
+          "name": "Title"
+        },
+        "price": {
+          "name": "Price"
+        },
+        "variant_picker": {
+          "name": "Variant picker"
+        },
+        "buy_buttons": {
+          "name": "Buy buttons",
+          "settings": {
+            "show_dynamic_checkout": {
+              "label": "Show dynamic checkout buttons",
+              "info": "Shows the payment methods available on your store, like Shop Pay or Apple Pay."
+            }
+          }
+        },
+        "text": {
+          "name": "Text",
+          "settings": {
+            "text": {
+              "label": "Text"
+            }
+          }
+        },
+        "custom_liquid": {
+          "name": "Custom Liquid",
+          "settings": {
+            "custom_liquid": {
+              "label": "Liquid code",
+              "info": "Add app snippets or other Liquid code to create advanced customizations."
+            }
+          }
+        },
+        "details_link": {
+          "name": "Link to the product page"
+        }
+      },
+      "presets": {
+        "name": "Featured product"
       }
     }
   }

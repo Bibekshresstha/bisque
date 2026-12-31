@@ -1,0 +1,231 @@
+{{ 'section-main-product.css' | asset_url | stylesheet_tag }}
+{%- comment -%}
+  Featured product: one piece from the shelves with its glaze tiles and buy buttons, for the home
+  page or any other page. It shares the product page's picker, form and app blocks.
+{%- endcomment -%}
+{%- liquid
+  assign product = section.settings.product
+  assign form_id = 'FeaturedProductForm-' | append: section.id
+  assign current_variant = product.selected_or_first_available_variant
+  assign lead_media = current_variant.featured_media | default: product.featured_media
+-%}
+<div class="section featured-product color-{{ section.settings.color_scheme }}" style="{% render 'section-padding', settings: section.settings %}">
+  <div class="page-width product product--featured{% if section.settings.media_position == 'right' %} product--media-right{% endif %}">
+    <div class="product__media">
+      {%- if product.media.size > 0 -%}
+        {%- comment -%} One plate shows; picking a glaze brings that glaze's photo to the front. {%- endcomment -%}
+        <ul class="product__plates product__plates--lead" role="list" data-gallery-list>
+          {%- if lead_media -%}
+            {%- render 'featured-product-plate', media: lead_media, title: product.title -%}
+          {%- endif -%}
+          {%- for media in product.media -%}
+            {%- if media.id != lead_media.id -%}
+              {%- render 'featured-product-plate', media: media, title: product.title -%}
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- else -%}
+        <figure class="product__plate media">{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}</figure>
+      {%- endif -%}
+    </div>
+
+    <div class="product__info">
+      {%- for block in section.blocks -%}
+        {%- case block.type -%}
+          {%- when '@app' -%}
+            {% render block %}
+
+          {%- when 'title' -%}
+            <div class="product__title-block" {{ block.shopify_attributes }}>
+              <h2 class="product__title">
+                {%- if product -%}
+                  <a href="{{ product.url }}" class="product__title-link">{{ product.title }}</a>
+                {%- else -%}
+                  {{ 'onboarding.product_title' | t }}
+                {%- endif -%}
+              </h2>
+              {%- if product.type != blank -%}
+                <p class="product__kind">{{ product.type }}</p>
+              {%- endif -%}
+            </div>
+
+          {%- when 'price' -%}
+            {%- if product -%}
+              <div class="product__price" {{ block.shopify_attributes }} data-product-price>
+                {% render 'price', product: product, variant: current_variant, class: 'price--large' %}
+              </div>
+            {%- endif -%}
+
+          {%- when 'variant_picker' -%}
+            {%- if product -%}
+              {% render 'product-variant-picker', product: product, section_id: section.id, form_id: form_id, block: block, update_url: false %}
+            {%- endif -%}
+
+          {%- when 'buy_buttons' -%}
+            {%- if product -%}
+              {% render 'product-buy-buttons', product: product, section_id: section.id, form_id: form_id, block: block, show_dynamic_checkout: block.settings.show_dynamic_checkout %}
+            {%- endif -%}
+
+          {%- when 'text' -%}
+            <div class="product__text prose" {{ block.shopify_attributes }}>{{ block.settings.text }}</div>
+
+          {%- when 'custom_liquid' -%}
+            <div class="product__custom" {{ block.shopify_attributes }}>{{ block.settings.custom_liquid }}</div>
+
+          {%- when 'details_link' -%}
+            {%- if product -%}
+              <a href="{{ product.url }}" class="link product__details-link" {{ block.shopify_attributes }}>{{ 'products.product.view_details' | t }}</a>
+            {%- endif -%}
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+  </div>
+</div>
+
+<script src="{{ 'product.js' | asset_url }}" type="module"></script>
+
+{% schema %}
+{
+  "name": "t:sections.featured_product.name",
+  "tag": "section",
+  "class": "section-featured-product",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "t:sections.featured_product.settings.product.label"
+    },
+    {
+      "type": "select",
+      "id": "media_position",
+      "label": "t:sections.featured_product.settings.media_position.label",
+      "options": [
+        {
+          "value": "left",
+          "label": "t:sections.featured_product.settings.media_position.options__1.label"
+        },
+        {
+          "value": "right",
+          "label": "t:sections.featured_product.settings.media_position.options__2.label"
+        }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.featured_product.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.featured_product.settings.header__1.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.featured_product.settings.padding_top.label",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.featured_product.settings.padding_bottom.label",
+      "default": 72
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    },
+    {
+      "type": "title",
+      "name": "t:sections.featured_product.blocks.title.name",
+      "limit": 1
+    },
+    {
+      "type": "price",
+      "name": "t:sections.featured_product.blocks.price.name",
+      "limit": 1
+    },
+    {
+      "type": "variant_picker",
+      "name": "t:sections.featured_product.blocks.variant_picker.name",
+      "limit": 1
+    },
+    {
+      "type": "buy_buttons",
+      "name": "t:sections.featured_product.blocks.buy_buttons.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_dynamic_checkout",
+          "label": "t:sections.featured_product.blocks.buy_buttons.settings.show_dynamic_checkout.label",
+          "info": "t:sections.featured_product.blocks.buy_buttons.settings.show_dynamic_checkout.info",
+          "default": true
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "t:sections.featured_product.blocks.text.name",
+      "settings": [
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "t:sections.featured_product.blocks.text.settings.text.label",
+          "default": "<p>Thrown on the wheel, trimmed by hand and fired once more for the glaze.</p>"
+        }
+      ]
+    },
+    {
+      "type": "custom_liquid",
+      "name": "t:sections.featured_product.blocks.custom_liquid.name",
+      "settings": [
+        {
+          "type": "liquid",
+          "id": "custom_liquid",
+          "label": "t:sections.featured_product.blocks.custom_liquid.settings.custom_liquid.label",
+          "info": "t:sections.featured_product.blocks.custom_liquid.settings.custom_liquid.info"
+        }
+      ]
+    },
+    {
+      "type": "details_link",
+      "name": "t:sections.featured_product.blocks.details_link.name",
+      "limit": 1
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.featured_product.presets.name",
+      "blocks": [
+        {
+          "type": "title"
+        },
+        {
+          "type": "price"
+        },
+        {
+          "type": "variant_picker"
+        },
+        {
+          "type": "buy_buttons"
+        },
+        {
+          "type": "details_link"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

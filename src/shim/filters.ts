@@ -354,6 +354,8 @@ export function registerShopifyFilters(engine: Liquid, environment: ShimEnvironm
     return imageTag(input, splitArgs(args).named, renderState(this));
   });
   reg('model_viewer_tag', (input, ...args) => modelViewerTag(input, splitArgs(args).named));
+  // Accelerated checkout buttons come from Shopify's checkout, which the demo has none of.
+  reg('payment_button', () => '');
   reg('placeholder_svg_tag', (name, className) => placeholderSvg(String(name ?? 'image'), className ? String(className) : ''));
   reg('money', (input) => formatMoney(input, environment.moneyFormat));
   reg('money_with_currency', (input) => formatMoney(input, environment.moneyWithCurrencyFormat));
