@@ -144,6 +144,7 @@
           -%}
           {
             "id": {{ variant.id }},
+            "title": {{ variant.title | json }},
             "options": {{ variant.options | json }},
             "available": {{ variant.available | json }},
             "price": {{ variant.price | money | json }},

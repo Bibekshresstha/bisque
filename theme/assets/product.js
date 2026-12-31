@@ -41,6 +41,9 @@ class VariantPicker extends HTMLElement {
     const idInput = scope.querySelector('[data-variant-id]');
     if (idInput) idInput.value = variant.id;
     this.updatePrice(variant);
+    // The sticky bar names the glaze or date it adds (it can be the only buy button in view).
+    const stickyVariant = scope.querySelector('[data-sticky-variant]');
+    if (stickyVariant && variant.title) stickyVariant.textContent = `, ${variant.title}`;
     const note = scope.querySelector('[data-glaze-note]');
     if (note && typeof variant.note === 'string') note.textContent = variant.note;
     const stock = scope.querySelector('[data-stock]');
@@ -210,6 +213,68 @@ function setupMedia() {
 }
 setupMedia();
 
+/* The strip's previous / next buttons and its "2 of 5" (below 990 px; the stack above needs none). */
+function setupPagers() {
+  for (const pager of document.querySelectorAll('[data-gallery-pager]')) {
+    const list = pager.closest('[data-gallery]')?.querySelector('[data-gallery-list]');
+    const count = pager.querySelector('[data-gallery-count]');
+    if (!list || !count || !('IntersectionObserver' in window)) continue;
+    const items = () => [...list.children];
+    let current = list.firstElementChild;
+    const show = () => {
+      const index = Math.max(0, items().indexOf(current));
+      count.textContent = count.dataset.template.replace('[index]', String(index + 1));
+    };
+    // The plate most in view is the current one (the order changes when a glaze is picked).
+    // While a button's scroll is under way the button's target stays current, so quick
+    // presses count from where the last one was going, not from where the strip is passing.
+    const seen = new Map();
+    let steering = 0;
+    const settle = () => {
+      if (steering) return;
+      let best = current;
+      for (const [item, ratio] of seen) if (ratio > (seen.get(best) ?? 0)) best = item;
+      current = best;
+      show();
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) seen.set(entry.target, entry.intersectionRatio);
+        settle();
+      },
+      { root: list, threshold: [0, 0.5, 0.75, 1] },
+    );
+    for (const item of items()) observer.observe(item);
+    const steered = () => {
+      clearTimeout(steering);
+      steering = 0;
+      settle();
+    };
+    list.addEventListener('scrollend', steered);
+    pager.addEventListener('click', (event) => {
+      const step = event.target.closest('[data-gallery-step]');
+      if (!step) return;
+      const all = items();
+      const next = all[(all.indexOf(current) + Number(step.dataset.galleryStep) + all.length) % all.length];
+      current = next;
+      show();
+      clearTimeout(steering);
+      steering = setTimeout(steered, 1000);
+      list.scrollTo({ left: next.offsetLeft - all[0].offsetLeft, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    });
+    // A new glaze moves its photo to the front and the strip back to the start.
+    // (That happens in the document's listener, after this one: count once it has.)
+    pager.closest('.shopify-section')?.addEventListener('variant:change', () => {
+      queueMicrotask(() => {
+        current = list.firstElementChild;
+        show();
+      });
+    });
+    pager.hidden = false;
+  }
+}
+setupPagers();
+
 /* ---------- Quantity stepper ---------- */
 document.addEventListener('click', (event) => {
   const step = event.target.closest('[data-qty-step]');
@@ -224,16 +289,30 @@ class StickyAdd extends HTMLElement {
     if (!source || !('IntersectionObserver' in window)) return;
     this.hidden = false;
     this.inert = true;
-    this.observer = new IntersectionObserver(([entry]) => {
-      // Shown once the main buy buttons scroll above the screen, so the action stays in reach.
-      const away = !entry.isIntersecting && entry.boundingClientRect.top < 0;
-      this.classList.toggle('is-visible', away);
-      this.inert = !away;
-    });
-    this.observer.observe(source);
+    // Shown once the main buy buttons scroll above the screen, so the action stays in reach.
+    // The root reaches far below the screen, so buttons below it count as "in view": the one
+    // edge that matters is the top, and a jump from below the screen to above it still fires.
+    // On a short screen (a phone held sideways) the buttons start below the first screen, so
+    // the bar shows whenever they are out of view, above or below.
+    this.short = window.matchMedia('(max-height: 500px)');
+    this.watch = () => {
+      this.observer?.disconnect();
+      this.observer = new IntersectionObserver(
+        ([entry]) => {
+          const away = !entry.isIntersecting;
+          this.classList.toggle('is-visible', away);
+          this.inert = !away;
+        },
+        { rootMargin: this.short.matches ? '0px' : '0px 0px 100000px 0px' },
+      );
+      this.observer.observe(source);
+    };
+    this.short.addEventListener('change', this.watch);
+    this.watch();
   }
 
   disconnectedCallback() {
+    this.short?.removeEventListener('change', this.watch);
     this.observer?.disconnect();
   }
 }

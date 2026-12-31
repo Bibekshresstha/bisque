@@ -9,7 +9,9 @@
   min-width: 0;
 }
 
-/* Plates: a swipeable strip on phones, a stack with a lead plate on wider screens. */
+/* Plates: a swipeable strip below 990 px, one plate tall, so the name, price and glazes are
+   on the first screen (beside the strip from 750 px, under it on phones). A stack with a lead
+   plate from 990 px. */
 .product__plates {
   display: grid;
   grid-auto-flow: column;
@@ -40,7 +42,51 @@
 .product__media-hint {
   margin-top: var(--space-2);
 }
-@media (min-width: 750px) {
+
+/* Previous, next and "2 of 5" under the strip (shown by product.js; without it the strip
+   still scrolls and the hint says how many plates there are). */
+.product__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.product__pager[hidden],
+.product__pager:not([hidden]) + .product__media-hint {
+  display: none;
+}
+.product__pager-count {
+  font-size: var(--text-sm);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--color-muted);
+}
+.product__pager-step {
+  border: 1px solid var(--color-rule);
+}
+.product__pager-step svg {
+  rotate: -90deg;
+}
+.product__pager-step--prev svg {
+  rotate: 90deg;
+}
+
+@media (min-width: 750px) and (max-width: 989px) {
+  .product__plates {
+    grid-auto-columns: 100%;
+    margin: 0;
+    padding: 0;
+    scroll-padding-inline: 0;
+  }
+}
+/* Beside the card the strip stays in view while the card scrolls (when it fits the screen). */
+@media (min-width: 750px) and (max-width: 989px) and (min-height: 600px) {
+  .product__media {
+    position: sticky;
+    top: calc(var(--sticky-top, 0px) + var(--space-3));
+  }
+}
+@media (min-width: 990px) {
   .product__plates {
     grid-auto-flow: row;
     grid-template-columns: 1fr 1fr;
@@ -52,7 +98,8 @@
   .product__plate-item--model {
     grid-column: 1 / -1;
   }
-  .product__media-hint {
+  .product__media-hint,
+  .product__pager:not([hidden]) {
     display: none;
   }
 }
@@ -285,13 +332,20 @@ input:focus-visible + .variants__option {
   font-size: var(--text-sm);
 }
 
-@media (min-width: 990px) {
+/* Two columns from 750 px: tablets held upright and phones held sideways see the pot and its
+   card side by side. */
+@media (min-width: 750px) {
   .product {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
   }
   .product__info {
     padding-top: var(--space-2);
+  }
+}
+@media (min-width: 990px) {
+  .product {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 }
 

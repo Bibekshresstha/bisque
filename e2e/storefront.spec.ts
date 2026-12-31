@@ -139,6 +139,57 @@ test('books a seat on a wheel class', async ({ page }) => {
   await expect(drawer.locator('.cart-line')).toContainText('Sun 24 Jan 2027');
 });
 
+// Tablets held upright and phones held sideways used to get the one-column page, with every
+// photo stacked above the name: Add to cart sat three or four screens down.
+for (const [held, viewport] of [
+  ['a tablet held upright', { width: 810, height: 1080 }],
+  ['a phone held sideways', { width: 844, height: 390 }],
+] as const) {
+  test.describe(`a product page on ${held}`, () => {
+    test.use({ viewport });
+
+    test('shows the name, price, glaze and Add to cart on the first screen, beside a one-plate strip', async ({ page }) => {
+      await page.goto('/products/bud-vase');
+      const info = page.locator('.product__info');
+      const bar = page.locator('sticky-add');
+      await expect(info.getByRole('heading', { level: 1, name: 'Bud Vase' })).toBeInViewport();
+      await expect(info.locator('[data-product-price]')).toBeInViewport();
+      if (viewport.height > 500) {
+        await expect(info.getByRole('group', { name: /^Glaze/ })).toBeInViewport({ ratio: 1 });
+        await expect(info.getByRole('button', { name: 'Add to cart' })).toBeInViewport({ ratio: 1 });
+        await expect(bar).not.toHaveClass(/is-visible/);
+        // The bar comes up once the buy buttons are above the screen, even after a jump past them.
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await expect(bar).toHaveClass(/is-visible/);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(bar).not.toHaveClass(/is-visible/);
+      } else {
+        // On a short screen the buy buttons start below it, so the sticky bar holds them.
+        await expect(bar).toHaveClass(/is-visible/);
+        await expect(bar.getByRole('button', { name: 'Add to cart' })).toBeInViewport({ ratio: 1 });
+        await expect(bar).toContainText('Bud Vase, Celadon');
+      }
+
+      // One plate tall, with previous, next and a count; a new glaze brings its photo to the front.
+      const list = page.locator('[data-gallery-list]');
+      const count = page.locator('[data-gallery-count]');
+      await expect(count).toHaveText('1 of 5');
+      await page.getByRole('button', { name: 'Next picture' }).click();
+      await expect(count).toHaveText('2 of 5');
+      await expect.poll(() => list.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      await page.getByRole('button', { name: 'Previous picture' }).click();
+      await page.getByRole('button', { name: 'Previous picture' }).click();
+      await expect(count).toHaveText('5 of 5');
+      await info.locator('label', { hasText: 'Ash' }).first().click();
+      await expect(count).toHaveText('1 of 5');
+      await expect.poll(() => list.evaluate((el) => el.scrollLeft)).toBe(0);
+      await expect(list.locator('li').first().locator('img')).toHaveAttribute('alt', /Ash/);
+      await expect(bar).toContainText('Bud Vase, Ash');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    });
+  });
+}
+
 test('filters tableware by price with the range slider', async ({ page, isMobile }) => {
   await page.goto('/collections/tableware');
   await openFilters(page);

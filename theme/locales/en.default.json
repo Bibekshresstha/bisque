@@ -95,6 +95,9 @@
         "one": "1 picture",
         "other": "{{ count }} pictures and views"
       },
+      "media_position": "{{ index }} of {{ count }}",
+      "media_previous": "Previous picture",
+      "media_next": "Next picture",
       "view_details": "View full details"
     },
     "card": {

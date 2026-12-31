@@ -54,6 +54,19 @@
         {%- endfor -%}
       </ul>
       {%- if media_count > 1 -%}
+        <div class="product__pager" data-gallery-pager hidden>
+          <button type="button" class="icon-button product__pager-step product__pager-step--prev" data-gallery-step="-1">
+            {% render 'icon', name: 'chevron' %}
+            <span class="visually-hidden">{{ 'products.product.media_previous' | t }}</span>
+          </button>
+          <p class="product__pager-count" aria-live="polite" data-gallery-count data-template="{{ 'products.product.media_position' | t: index: '[index]', count: media_count }}">
+            {{- 'products.product.media_position' | t: index: 1, count: media_count -}}
+          </p>
+          <button type="button" class="icon-button product__pager-step" data-gallery-step="1">
+            {% render 'icon', name: 'chevron' %}
+            <span class="visually-hidden">{{ 'products.product.media_next' | t }}</span>
+          </button>
+        </div>
         <p class="product__media-hint text-sm muted">{{ 'products.product.media_count' | t: count: media_count }}</p>
       {%- endif -%}
       {%- if models.size > 0 -%}
@@ -242,7 +255,10 @@
   {%- if section.settings.sticky_bar -%}
     <sticky-add class="sticky-add color-{{ section.settings.color_scheme }}" hidden>
       <div class="sticky-add__text">
-        <p class="sticky-add__title">{{ product.title }}</p>
+        <p class="sticky-add__title">
+          {{- product.title -}}
+          {%- unless product.has_only_default_variant -%}<span data-sticky-variant>, {{ current_variant.title }}</span>{%- endunless -%}
+        </p>
         <p class="text-sm" data-sticky-price>{% render 'price', product: product, variant: current_variant %}</p>
       </div>
       <button type="submit" form="{{ form_id }}" class="button button--small" data-sticky-button{% unless current_variant.available %} aria-disabled="true"{% endunless %}>
