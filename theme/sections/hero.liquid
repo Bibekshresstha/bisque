@@ -21,13 +21,13 @@
         {%- endif -%}
       </div>
     </div>
-    <figure class="hero__plate">
-      <div class="hero__media media" style="--ratio: {% if image %}{{ image.aspect_ratio }}{% else %}4 / 5{% endif %}">
+    <figure class="hero__plate" style="--ratio: {% if image %}{{ image.aspect_ratio }}{% else %}0.8{% endif %}">
+      <div class="hero__media media">
         {%- if image -%}
           {%- if section.index == 1 -%}
-            {{ image | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 58vw, 100vw', widths: '480, 720, 960, 1200, 1440', preload: true, fetchpriority: 'high', loading: 'eager', alt: image.alt }}
+            {{ image | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 50vw, 100vw', widths: '480, 720, 960, 1200, 1440', preload: true, fetchpriority: 'high', loading: 'eager', alt: image.alt }}
           {%- else -%}
-            {{ image | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 58vw, 100vw', widths: '480, 720, 960, 1200, 1440', loading: 'lazy', alt: image.alt }}
+            {{ image | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 50vw, 100vw', widths: '480, 720, 960, 1200, 1440', loading: 'lazy', alt: image.alt }}
           {%- endif -%}
         {%- else -%}
           {{ 'product-apparel-1' | placeholder_svg_tag: 'placeholder' }}

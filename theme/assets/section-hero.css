@@ -1,4 +1,6 @@
-/* Hero: a headline column beside a tall plate that runs to the right edge of the screen. */
+/* Hero: a headline column beside a tall plate. On phones the plate runs edge to edge; on wide
+   screens both sit inside the page width, the plate as tall as the screen allows and set against
+   the container's right edge, so the margins match on both sides. */
 .hero__inner {
   display: grid;
   gap: var(--space-4);
@@ -52,16 +54,20 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     align-items: end;
     gap: 0;
-    padding-left: max(var(--gutter), calc((100% - var(--page-width)) / 2));
+    padding-inline: max(var(--gutter), calc((100% - var(--page-width)) / 2));
   }
   .hero__copy {
     padding: 0 var(--space-5) var(--space-6) 0;
   }
+  /* The plate keeps the photo's own ratio: its width follows the height left on screen. */
+  .hero__plate {
+    justify-self: end;
+    width: min(100%, calc((100svh - var(--header-height) - var(--space-5)) * var(--ratio, 0.8)));
+  }
   .hero__media {
-    max-height: calc(100svh - var(--header-height) - var(--space-5));
-    border-radius: var(--radius-media) 0 0 var(--radius-media);
+    border-radius: var(--radius-media);
   }
   .hero__caption {
-    padding-inline: 0 var(--gutter);
+    padding-inline: 0;
   }
 }
