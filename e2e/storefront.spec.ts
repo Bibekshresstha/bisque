@@ -139,6 +139,44 @@ test('books a seat on a wheel class', async ({ page }) => {
   await expect(drawer.locator('.cart-line')).toContainText('Sun, Jan 24, 2027, 10:00 AM');
 });
 
+// On a short screen (a phone held sideways, 1366×800 at 200 % zoom) the drawer kept its footer
+// fixed: the lines shrank to a 34–42 px strip and Check out sat below the bottom edge.
+for (const viewport of [
+  { width: 750, height: 342 },
+  { width: 863, height: 360 },
+  { width: 683, height: 400 },
+]) {
+  test.describe(`a ${viewport.width}×${viewport.height} screen`, () => {
+    test.use({ viewport });
+
+    test('scrolls the cart drawer as one panel, so every line, the amounts and Check out are reachable', async ({ page }) => {
+      for (const handle of ['tea-bowl', 'bud-vase']) {
+        const product = (await (await page.request.get(`/products/${handle}.js`)).json()) as { variants: Array<{ id: number }> };
+        await page.request.post('/cart/add.js', { data: { id: product.variants[0].id, quantity: 1 } });
+      }
+      await page.goto('/');
+      await page.locator('#CartLink').click();
+      const drawer = page.locator('#CartDrawer');
+      await expect(drawer.locator('.cart-line')).toHaveCount(2);
+      // The lines are not squeezed into a scroller of their own.
+      expect(await drawer.locator('.drawer__body').evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+      for (const line of await drawer.locator('.cart-line').all()) expect((await line.boundingBox())!.height).toBeGreaterThan(80);
+      const remove = drawer.getByRole('link', { name: /^Remove Bud Vase/ });
+      await remove.scrollIntoViewIfNeeded();
+      await expect(remove).toBeInViewport({ ratio: 1 });
+      const checkout = drawer.getByRole('button', { name: 'Check out' });
+      await checkout.scrollIntoViewIfNeeded();
+      await expect(checkout).toBeInViewport({ ratio: 1 });
+      await expect(drawer.locator('.cart-total')).toBeInViewport({ ratio: 1 });
+      // The head stays at the top, so Close is always there.
+      await expect(drawer.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await checkout.click();
+      await expect(page).toHaveURL(/demo-checkout/);
+    });
+  });
+}
+
 // A date with 2 seats left takes 2 bookings, not 3: the cart answers 422 like Shopify, and the
 // drawer, the cart page and the product page all say why.
 test('books no more seats than a date has left', async ({ page }) => {

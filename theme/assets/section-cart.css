@@ -176,6 +176,29 @@
   gap: var(--space-2);
 }
 
+/* A short screen (a phone held sideways, a laptop at 200 % zoom): a fixed footer left the lines
+   a strip a few pixels tall and pushed Check out off the bottom. The whole drawer scrolls as one
+   panel instead, with only the head (and its Close button) kept at the top. */
+@media (max-height: 500px) {
+  .cart-drawer[open] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .cart-drawer .drawer__head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-bg);
+  }
+  .cart-drawer .cart-drawer__inner,
+  .cart-drawer .drawer__body {
+    flex: none;
+  }
+  .cart-drawer .drawer__body {
+    overflow: visible;
+  }
+}
+
 /* Page. */
 .cart-page {
   display: grid;
