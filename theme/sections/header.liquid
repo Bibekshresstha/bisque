@@ -74,6 +74,7 @@
         id="CartLink"
         {% if settings.cart_type == 'drawer' %}
           data-open-dialog="CartDrawer" aria-haspopup="dialog"
+          data-module-intent="{{ 'cart-items.js' | asset_url }}"
         {% endif %}
       >
         {% render 'icon', name: 'bag' %}

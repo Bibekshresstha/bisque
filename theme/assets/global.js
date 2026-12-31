@@ -171,10 +171,71 @@ document.addEventListener('cart:refresh', () => {
   restoring.then(() => cart.refresh()).catch(() => {});
 });
 
+/* ---------- Cart line taps before cart-items.js has run ---------- */
+// The lines' steppers load when the cart first shows. A tap on +, - or Remove (or a typed amount)
+// in the moment before they run used to do nothing: show it at once and keep it here, and
+// cart-items.js sends what was kept as it starts. Leaving first sends it the way cart-items.js
+// does (keepalive, plus a copy for the next page).
+const earlyCart = new Map(); // line key → quantity
+
+/** The changes asked for before cart-items.js ran (each only once). */
+export function takeEarlyCart() {
+  const changes = new Map(earlyCart);
+  earlyCart.clear();
+  return changes;
+}
+
+function keepEarly(event) {
+  if (customElements.get('cart-items')) return;
+  const host = event.target.closest?.('cart-items');
+  if (!host) return;
+  if (event.type === 'change') {
+    const input = event.target.closest('input[data-line-key]');
+    const quantity = Math.floor(Number(input?.value));
+    if (!input || !Number.isFinite(quantity) || quantity < 0) return;
+    earlyCart.set(input.dataset.lineKey, quantity);
+  } else {
+    const control = event.target.closest('[data-step], [data-remove-line]');
+    if (!control) return;
+    event.preventDefault();
+    if (control.dataset.removeLine) {
+      earlyCart.set(control.dataset.removeLine, 0);
+      control.closest('.cart-line')?.classList.add('is-removing');
+    } else {
+      const input = control.parentElement.querySelector('input[data-line-key]');
+      if (!input) return;
+      const quantity = Math.min(Number(input.max) || 99, Math.max(0, Number(input.value) + Number(control.dataset.step)));
+      input.value = String(quantity);
+      earlyCart.set(input.dataset.lineKey, quantity);
+    }
+  }
+  load(host.dataset.module);
+}
+document.addEventListener('click', keepEarly, true);
+document.addEventListener('change', keepEarly, true);
+
+addEventListener('pagehide', () => {
+  if (earlyCart.size === 0) return;
+  const body = { updates: Object.fromEntries(earlyCart) };
+  keepPendingCart(body);
+  try {
+    fetch(`${root}cart/update.js`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+    }).catch(() => {});
+  } catch {
+    /* keepalive unsupported: the copy is still there for the next page */
+  }
+});
+
 /* ---------- Dialogs: menu drawer, cart drawer, search ---------- */
 
 export function openDialog(dialog, opener) {
   if (!dialog || dialog.open) return;
+  // Its modules (the cart lines' steppers) start now, not when the observer next reports.
+  for (const node of dialog.querySelectorAll('[data-module]')) load(node.dataset.module);
   dialog.showModal();
   dialog._opener = opener || document.activeElement;
   document.documentElement.style.overflow = 'hidden';
@@ -235,6 +296,8 @@ class ProductForm extends HTMLElement {
       if (match && value) properties[match[1]] = value;
     }
     const item = { id: data.get('id'), quantity: Number(data.get('quantity') || 1), properties };
+    // The drawer opens with the answer: fetch its steppers while the cart is still adding.
+    if (window.theme.cartType === 'drawer') load(document.querySelector('#CartDrawer [data-module]')?.dataset.module);
     this.setBusy(true);
     try {
       await cart.add([item]);

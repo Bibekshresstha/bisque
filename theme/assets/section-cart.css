@@ -155,9 +155,11 @@
   flex-direction: column;
   min-height: 0;
 }
-/* While a line change is on its way, the lines dim so a second tap reads as waiting. */
+/* While a line change is on its way, the lines dim so a second tap reads as waiting. A line
+   removed before the steppers' script has run dims on its own until it goes. */
 .cart-drawer__inner[aria-busy='true'] .cart-lines,
-.cart-page[aria-busy='true'] .cart-lines {
+.cart-page[aria-busy='true'] .cart-lines,
+.cart-line.is-removing {
   opacity: 0.55;
   transition: opacity 200ms;
 }

@@ -127,6 +127,55 @@ test.describe('cart changes', () => {
     await expect(page.locator('#CartLink .cart-count')).toHaveText('2');
     expect(await lines(page)).toEqual(['bud-vase x2']);
   });
+
+  // The lines' script loads when the cart first shows; on a slow phone a tap can land first
+  // (a real Firefox run: tap at 2114 ms, script at 2293 ms). It must count, not vanish.
+  test.describe('before the cart script has loaded', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.route(/\/cart-items\.js/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await route.continue();
+      });
+    });
+    const scriptRan = (page: Page) => page.evaluate(() => Boolean(customElements.get('cart-items')));
+
+    test('+ and - in the drawer show at once and reach the cart once it runs', async ({ page }) => {
+      await seed(page, ['tea-bowl', 'bud-vase']);
+      await page.goto('/');
+      await page.locator('#CartLink').click();
+      const drawer = page.locator('#CartDrawer');
+      await drawer.getByRole('button', { name: 'One more Tea Bowl' }).click();
+      await drawer.getByRole('button', { name: 'One more Tea Bowl' }).click();
+      await drawer.getByRole('button', { name: 'One fewer Bud Vase' }).click();
+      await expect(drawer.getByRole('spinbutton', { name: 'Quantity of Tea Bowl' })).toHaveValue('3');
+      expect(await scriptRan(page)).toBe(false);
+      await expect.poll(() => lines(page), { timeout: 8000 }).toEqual(['tea-bowl x3']);
+      await expect(drawer.locator('.cart-line')).toHaveCount(1);
+      await expect(drawer.getByRole('spinbutton', { name: 'Quantity of Tea Bowl' })).toHaveValue('3');
+      await expect(page.locator('#CartLink .cart-count')).toHaveText('3');
+    });
+
+    test('Remove on the cart page dims the line at once and removes it once the script runs', async ({ page }) => {
+      await seed(page, ['tea-bowl', 'bud-vase']);
+      await page.goto('/cart');
+      const cartPage = page.locator('.cart-page');
+      await cartPage.getByRole('link', { name: 'Remove Tea Bowl' }).click();
+      await expect(page).toHaveURL(/\/cart$/);
+      await expect(cartPage.locator('.cart-line.is-removing')).toHaveCount(1);
+      expect(await scriptRan(page)).toBe(false);
+      await expect(cartPage.locator('.cart-line')).toHaveCount(1, { timeout: 8000 });
+      expect(await lines(page)).toEqual(['bud-vase x1']);
+    });
+
+    test('a + right before leaving the page is still sent', async ({ page }) => {
+      await seed(page, ['tea-bowl']);
+      await page.goto('/cart');
+      await page.locator('.cart-page').getByRole('button', { name: 'One more Tea Bowl' }).click();
+      expect(await scriptRan(page)).toBe(false);
+      await page.goto('/collections/vases');
+      await expect.poll(() => lines(page)).toEqual(['tea-bowl x2']);
+    });
+  });
 });
 
 test('books a seat on a wheel class', async ({ page }) => {

@@ -7,7 +7,7 @@
    sent when the drawer closes and before the shopper follows a link or checks out, and with
    keepalive when the page is left any other way (with a copy the next page sends again, in
    case the keepalive request lands after that page has read the cart). */
-import { cart, defineElement, isLeaving, keepPendingCart, toast } from '@theme/global';
+import { cart, defineElement, isLeaving, keepPendingCart, takeEarlyCart, toast } from '@theme/global';
 
 const root = (window.theme?.routes?.root || '/').replace(/\/?$/, '/');
 const STEP_DELAY = 350;
@@ -215,6 +215,10 @@ class CartItems extends HTMLElement {
   }
 }
 defineElement('cart-items', CartItems);
+
+// Taps from before this script ran (global.js showed and kept them): send them now.
+for (const [key, quantity] of takeEarlyCart()) wanted.set(key, quantity);
+if (wanted.size > 0) flush();
 
 class CartNote extends HTMLElement {
   connectedCallback() {
