@@ -1,0 +1,65 @@
+{
+  "name": "bisque",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bisque: a Shopify Online Store 2.0 theme for studio ceramics shops, with procedural 3D (throwing on the wheel, glaze picker, kiln sequence) and a live demo runner that renders the real theme files outside Shopify.",
+  "author": "Bibek Shrestha",
+  "license": "MIT",
+  "homepage": "https://github.com/Bibekshresstha/bisque",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bibekshresstha/bisque.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tsx watch src/dev.ts",
+    "start": "tsx src/dev.ts",
+    "build": "tsx scripts/build.ts",
+    "build:vendor": "tsx scripts/build-vendor.ts",
+    "models": "tsx scripts/build-models.ts",
+    "renders": "tsx scripts/render.ts",
+    "lint": "eslint",
+    "typecheck": "tsx scripts/build.ts --data-only && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "theme:check": "npx -y @shopify/cli@5.2.8 theme check --path theme --fail-level error",
+    "seed:store": "tsx scripts/seed-store.ts",
+    "theme:i18n": "tsx scripts/schema-i18n.ts",
+    "og:image": "tsx scripts/og-image.ts"
+  },
+  "dependencies": {
+    "hono": "5.0.3",
+    "liquidjs": "10.31.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "@fontsource/alegreya": "6.0.2",
+    "@fontsource/alegreya-sans": "6.0.2",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@google/model-viewer": "4.4.0",
+    "@hono/node-server": "2.1.13",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24",
+    "@types/three": "^0.188.0",
+    "esbuild": "0.28.2",
+    "eslint": "^10",
+    "fflate": "0.8.4",
+    "globals": "^16",
+    "sharp": "^0.35.6",
+    "three": "0.188.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@google/model-viewer": {
+      "three": "$three"
+    }
+  }
+}
