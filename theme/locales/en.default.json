@@ -231,7 +231,7 @@
       "clear_all": "Clear all",
       "price_min": "Lowest price",
       "price_max": "Highest price",
-      "price_desc": "Prices on this track run from $0 to {{ max }}.",
+      "price_desc": "Prices on this track run from {{ min }} to {{ max }}.",
       "from": "From",
       "to": "To"
     },

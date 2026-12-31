@@ -22,7 +22,8 @@
   data-module-eager
 >
   {%- assign range_money = range_max | money -%}
-  <p class="visually-hidden" id="{{ id_prefix }}-price-desc">{{ 'collections.filters.price_desc' | t: max: range_money }}</p>
+  {%- assign zero_money = 0 | money -%}
+  <p class="visually-hidden" id="{{ id_prefix }}-price-desc">{{ 'collections.filters.price_desc' | t: min: zero_money, max: range_money }}</p>
   <div class="price-range__slider">
     <span class="price-range__track" aria-hidden="true"><span class="price-range__fill"></span></span>
     <input
