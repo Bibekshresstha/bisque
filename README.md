@@ -39,7 +39,7 @@ The demo is the real `theme/` folder rendered outside Shopify by a small Liquid 
 
 - **Models.** `npm run models` turns each profile into a walled, rimmed, glTF 2.0 pot with real-world size in metres (so AR places it at true size), the studio's glazes as `KHR_materials_variants`, and clearcoat for gloss. 17 GLBs, the largest 772 KB. `scripts/check-models.ts` checks every GLB for finite numbers, face winding that agrees with the normals, degenerate triangles and the 1.5 MB budget.
 - **Photos.** `npm run renders` loads the same GLBs into Blender 5 (Cycles) and renders every glaze of every pot onto the plate colour, so the photos and the 3D always agree. The theme never crops them: pictures sit on the plate colour with `object-fit: contain`.
-- **Scenes.** The poster `<img>` is in the HTML and is the first paint. `bisque-scenes.js` adds a canvas over it only when the visitor allows motion, the device can make a WebGL 2 context and Save-Data is off. three.js (a 139 KB gzipped subset built by `npm run build:vendor`) loads by dynamic import once a scene is 400 px from the screen. Scenes render only while on screen and the tab is visible, keep the pixel ratio at 2 or less, and release the GPU on `shopify:section:unload`. With reduced motion or no WebGL the page never downloads three.js.
+- **Scenes.** The poster `<img>` is in the HTML and is the first paint. `bisque-scenes.js` adds a canvas over it only when the visitor allows motion, a graphics chip draws WebGL 2 and Save-Data is off. A software renderer (SwiftShader, llvmpipe, WARP) counts as no WebGL: it would draw every frame of a turning pot on the processor and starve scrolling and taps, so the posters stay. three.js (a 139 KB gzipped subset built by `npm run build:vendor`) loads by dynamic import once a scene is 400 px from the screen. Scenes render only while on screen and the tab is visible, keep the pixel ratio at 2 or less, and release the GPU on `shopify:section:unload`. With reduced motion or no WebGL the page never downloads three.js.
 
 ### The price filter
 
@@ -92,7 +92,7 @@ flowchart LR
 npm install
 npm run dev            # http://localhost:3125, reloads theme edits
 npm test               # Vitest: runner, cart API, filters, section rendering, shim, models, theme logic
-npm run test:e2e       # Playwright, desktop and phone, including the 3D, reduced-motion and no-WebGL paths
+npm run test:e2e       # Playwright, desktop and phone, including the 3D, reduced-motion, no-WebGL and software-renderer paths
 npm run theme:check    # Shopify CLI 5.2.8 Theme Check
 npm run build          # catalog, theme bundle, CDN images and models, theme zip
 npm run models         # rebuild the GLBs from data/forms.json and data/glazes.json
@@ -117,7 +117,7 @@ Lighthouse 13.4, mobile, on the local runner over HTTPS and HTTP/2 (as Vercel se
 - Text keeps its line breaks while the web fonts load: metric-matched local fallback faces (`size-adjust` and the ascent, descent and line-gap overrides, measured against the demo's own text) and text measures in `em`, not `ch`.
 - Theme Check: no errors or warnings.
 - No sideways scroll and no console errors on 16 pages at 390, 768 and 1366 px, each with motion, with reduced motion and with WebGL switched off.
-- CI (`.github/workflows/ci.yml`, Node 24): lint, typecheck, unit tests, build, Playwright (with software WebGL), and Theme Check on a pinned CLI.
+- CI (`.github/workflows/ci.yml`, Node 24): lint, typecheck, unit tests, build, Playwright (CI draws WebGL in software, so the scene tests name the renderer the page sees: a graphics chip for the live path, SwiftShader for the poster path), and Theme Check on a pinned CLI. The live-path test (tagged `@live-3d`) really draws in software and would starve the other browsers on the machine, so its two projects run after the rest, one test at a time. Playwright repeats only the last project with `--repeat-each`; to repeat everything, run `npx playwright test --project=desktop --project=phone --repeat-each=3`, then the same with `--project='desktop live 3D' --project='phone live 3D' --no-deps --workers=1`.
 
 ## Decisions and trade-offs
 

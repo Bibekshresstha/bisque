@@ -259,14 +259,37 @@ test('every control is at least 24 by 24 px (WCAG 2.5.8)', async ({ page }) => {
   expect(await smallTargets(), 'filters').toEqual([]);
 });
 
+/** Headless Chromium, here and on CI, draws WebGL with SwiftShader on the processor, and the scenes
+    keep their posters on a software renderer. This names the renderer the page sees, so each
+    path runs on any machine: a graphics chip, or the software renderer (CI's, by name). */
+async function nameTheRenderer(page: Page, kind: 'gpu' | 'software') {
+  await page.addInitScript((kind) => {
+    const name = kind === 'gpu' ? 'ANGLE (Test, Test GPU)' : 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0)), SwiftShader driver)';
+    const UNMASKED_RENDERER_WEBGL = 0x9246;
+    const getParameter = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, parameter: number) {
+      return parameter === UNMASKED_RENDERER_WEBGL ? name : getParameter.call(this, parameter);
+    };
+  }, kind);
+}
+
 test.describe('the 3D scenes', () => {
-  test('come alive over their posters when motion and WebGL are allowed', async ({ page }) => {
+  test('come alive over their posters when motion is allowed and a graphics chip draws them', { tag: '@live-3d' }, async ({ page }) => {
+    // The chip is only a name here: the software renderer really draws, slowly.
+    test.slow();
+    await nameTheRenderer(page, 'gpu');
     await page.goto('/');
     for (const plate of ['.throw__plate', '.glazes__plate', '.kiln__plate']) {
       const scene = page.locator(`pot-scene${plate}`);
       await scene.scrollIntoViewIfNeeded();
       await expect(scene.locator('canvas')).toHaveCount(1, { timeout: 15_000 });
     }
+    // The live pots follow their pickers (a new glaze climbs the pot, the kiln cools to bisque)
+    // without an error. Clicked in the page: the swap is what is tested, not the label.
+    for (const radio of ['.section-glaze-library input[value="tenmoku"]', '.section-kiln-sequence input[value="bisque"]']) {
+      await page.locator(radio).evaluate((input: HTMLInputElement) => input.click());
+    }
+    await page.waitForTimeout(500);
   });
 
   test('stay on their posters with reduced motion, and the wheel steps still change the picture', async ({ browser }) => {
@@ -287,25 +310,36 @@ test.describe('the 3D scenes', () => {
     await context.close();
   });
 
-  test('stay on their posters without WebGL and never load three.js', async ({ page }) => {
-    await page.addInitScript(() => {
-      const getContext = HTMLCanvasElement.prototype.getContext;
-      // @ts-expect-error -- narrowing the overloads is not the point of this stub
-      HTMLCanvasElement.prototype.getContext = function (type: string, ...rest: unknown[]) {
-        return type.startsWith('webgl') ? null : getContext.call(this, type, ...rest);
-      };
+  const postersOnly: [string, (page: Page) => Promise<unknown>][] = [
+    [
+      'without WebGL',
+      (page) =>
+        page.addInitScript(() => {
+          const getContext = HTMLCanvasElement.prototype.getContext;
+          // @ts-expect-error -- narrowing the overloads is not the point of this stub
+          HTMLCanvasElement.prototype.getContext = function (type: string, ...rest: unknown[]) {
+            return type.startsWith('webgl') ? null : getContext.call(this, type, ...rest);
+          };
+        }),
+    ],
+    // A turning pot drawn on the processor would starve scrolling and taps for the whole page.
+    ['on a software renderer', (page) => nameTheRenderer(page, 'software')],
+  ];
+  for (const [where, setUp] of postersOnly) {
+    test(`stay on their posters ${where} and never load three.js`, async ({ page }) => {
+      await setUp(page);
+      const three: string[] = [];
+      page.on('request', (request) => {
+        if (/vendor-three/.test(request.url())) three.push(request.url());
+      });
+      await page.goto('/');
+      for (const plate of ['.throw__plate', '.glazes__plate', '.kiln__plate']) {
+        await page.locator(`pot-scene${plate}`).scrollIntoViewIfNeeded();
+      }
+      await page.waitForTimeout(800);
+      expect(await page.locator('pot-scene canvas').count()).toBe(0);
+      await expect(page.locator('pot-scene.kiln__plate img').first()).toBeVisible();
+      expect(three).toEqual([]);
     });
-    const three: string[] = [];
-    page.on('request', (request) => {
-      if (/vendor-three/.test(request.url())) three.push(request.url());
-    });
-    await page.goto('/');
-    for (const plate of ['.throw__plate', '.glazes__plate', '.kiln__plate']) {
-      await page.locator(`pot-scene${plate}`).scrollIntoViewIfNeeded();
-    }
-    await page.waitForTimeout(800);
-    expect(await page.locator('pot-scene canvas').count()).toBe(0);
-    await expect(page.locator('pot-scene.kiln__plate img').first()).toBeVisible();
-    expect(three).toEqual([]);
-  });
+  }
 });

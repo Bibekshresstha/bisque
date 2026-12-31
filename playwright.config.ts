@@ -5,6 +5,9 @@ const PORT = Number(process.env.PORT ?? 3125);
 // Set E2E_BASE_URL to test a deployed site instead of the local runner.
 const remote = process.env.E2E_BASE_URL;
 
+const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } };
+const phone = devices['Pixel 7'];
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
@@ -14,12 +17,16 @@ export default defineConfig({
   use: {
     baseURL: remote ?? `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
-    // CI machines have no GPU: let Chromium fall back to its software WebGL for the 3D tests.
+    // CI machines have no GPU: let Chromium fall back to its software WebGL for the @live-3d tests.
     launchOptions: { args: ['--enable-unsafe-swiftshader'] },
   },
+  // CI has no GPU, so a test that makes the scenes draw on its software renderer (tagged @live-3d)
+  // starves every browser on the machine. Those run last, one at a time, after the rest pass.
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
-    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', use: desktop, grepInvert: /@live-3d/ },
+    { name: 'phone', use: phone, grepInvert: /@live-3d/ },
+    { name: 'desktop live 3D', use: desktop, grep: /@live-3d/, workers: 1, dependencies: ['desktop', 'phone'] },
+    { name: 'phone live 3D', use: phone, grep: /@live-3d/, workers: 1, dependencies: ['desktop live 3D'] },
   ],
   webServer: remote
     ? undefined

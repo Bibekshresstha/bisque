@@ -1,7 +1,7 @@
 /* Bisque scenes: the shared stage for the three live pots on the home page (throwing on the
    wheel, the glaze library, the kiln). The poster <img> inside each <pot-scene> is the first
    paint and the fallback; this file only adds a canvas over it when the visitor allows motion,
-   the device has WebGL and Save-Data is off. three.js (the `three` import map entry) and the
+   the device draws WebGL on a graphics chip and Save-Data is off. three.js (the `three` import map entry) and the
    scene module load by dynamic import once the section nears the screen, render only while it
    is on screen and the tab is visible, keep the pixel ratio at 2 or less, and release the GPU
    when the theme editor unloads the section. */
@@ -33,29 +33,47 @@ export function clayFor(form) {
   return CLAYS[form.clay] || CLAYS['buff-stoneware'];
 }
 
-let webgl2;
+let renderer;
 
-/** True when a WebGL 2 context can really be made. Asked once, then the probe context is let go,
-    so a browser with WebGL switched off never downloads three.js or logs its context errors. */
-export function hasWebGL2() {
-  if (webgl2 !== undefined) return webgl2;
-  webgl2 = false;
+// Renderers that draw on the processor: SwiftShader (Chrome), llvmpipe, softpipe and lavapipe
+// (Mesa), Microsoft Basic Render Driver (WARP) and Apple's software renderer.
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i;
+
+/** 'gpu', 'software' or 'none': what would draw a scene here. A software renderer draws every
+    frame of a turning pot on the processor and starves the rest of the page (scrolling, taps,
+    the cart), so the scenes treat it like no WebGL and keep their posters. Asked once, then the
+    probe context is let go, so a browser without WebGL never downloads three.js. */
+export function webglRenderer() {
+  if (renderer) return renderer;
+  renderer = 'none';
   try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (gl) {
-      webgl2 = true;
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    // Firefox and headed Chrome refuse this context on a software renderer; headless Chrome
+    // gives it anyway, so the renderer's name is checked as well.
+    let gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    let software = false;
+    if (!gl) {
+      gl = document.createElement('canvas').getContext('webgl2');
+      software = Boolean(gl);
     }
+    if (!gl) return renderer;
+    let name = String(gl.getParameter(gl.RENDERER) || '');
+    // Chrome and Safari mask RENDERER ("WebKit WebGL"); Firefox gives the real name there.
+    if (/^webkit webgl$/i.test(name)) {
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || '');
+    }
+    renderer = software || SOFTWARE.test(name) ? 'software' : 'gpu';
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
-    webgl2 = false;
+    renderer = 'none';
   }
-  return webgl2;
+  return renderer;
 }
 
 export function sceneAllowed() {
   if (prefersReducedMotion()) return false;
   if (navigator.connection && navigator.connection.saveData) return false;
-  return hasWebGL2();
+  return webglRenderer() === 'gpu';
 }
 
 const smooth = (t) => t * t * (3 - 2 * t);
