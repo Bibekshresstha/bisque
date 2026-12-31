@@ -21,7 +21,7 @@
 <meta property="og:url" content="{{ og_url }}">
 <meta property="og:title" content="{{ og_title | escape }}">
 <meta property="og:type" content="{{ og_type }}">
-<meta property="og:description" content="{{ og_description | escape | truncate: 200 }}">
+<meta property="og:description" content="{{ og_description | truncate: 200 | escape }}">
 {%- if share_image %}
   <meta property="og:image" content="https:{{ share_image | image_url: width: 1200 }}">
   <meta property="og:image:secure_url" content="https:{{ share_image | image_url: width: 1200 }}">
@@ -35,7 +35,7 @@
 {%- endif %}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ og_title | escape }}">
-<meta name="twitter:description" content="{{ og_description | escape | truncate: 200 }}">
+<meta name="twitter:description" content="{{ og_description | truncate: 200 | escape }}">
 {%- if request.page_type == 'index' %}
   {%- comment -%} Shopify's Liquid ends an output tag at the first "}", so the braces of the search placeholder go in a capture. {%- endcomment -%}
   {%- capture search_target -%}{{ request.origin }}{{ routes.search_url }}?q={search_term_string}{%- endcapture -%}

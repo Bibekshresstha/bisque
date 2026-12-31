@@ -51,6 +51,7 @@ import type { Store } from './store.js';
 import { Theme, type TemplateSection, type ThemeBundle } from './theme.js';
 import { parseBody } from './body.js';
 import { POLICIES, policy, policyDrop, policyHtml, policyText } from './policies.js';
+import { plainText } from './text.js';
 
 /** Cart-independent pages: browsers revalidate, the Vercel CDN keeps them for an hour. */
 export const CACHE_PUBLIC = {
@@ -284,7 +285,7 @@ export class Runner {
         objects.collection = collection;
         template = pageType = 'collection';
         title = collection.title;
-        description = collection.description.replace(/<[^>]*>/g, '').trim() || description;
+        description = plainText(collection.description) || description;
         image = collection.featured_image ?? image;
         break;
       }
@@ -357,7 +358,7 @@ export class Runner {
         template = pageType = 'page';
         suffix = suffix ?? drop.template_suffix;
         title = page.title;
-        description = page.content_html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+        description = plainText(page.content_html).slice(0, 160);
         break;
       }
       case 'blog': {
@@ -386,7 +387,7 @@ export class Runner {
         objects.article = article as ArticleDrop;
         template = pageType = 'article';
         title = article.title;
-        description = article.excerpt.replace(/<[^>]*>/g, '').trim();
+        description = plainText(article.excerpt);
         image = article.image ?? image;
         break;
       }

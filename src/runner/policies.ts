@@ -4,6 +4,8 @@
  * Wheel is a demo that sells nothing, so its policies say so and describe only what the demo does.
  */
 
+import { plainText } from './text.js';
+
 export type Policy = { id: number; handle: string; title: string; body: string };
 
 const DEMO =
@@ -60,12 +62,7 @@ export function policyDrop(entry: Policy) {
 
 /** The policy as plain text, for the meta description. */
 export function policyText(entry: Policy): string {
-  const entities: Record<string, string> = { amp: '&', gt: '>', lt: '<', rsquo: '’', quot: '"' };
-  return entry.body
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&([a-z]+);/g, (whole, name: string) => entities[name] ?? whole)
-    .replace(/\s+/g, ' ')
-    .trim();
+  return plainText(entry.body);
 }
 
 /** The markup Shopify puts in `content_for_layout` on a policy page (the theme styles these classes). */

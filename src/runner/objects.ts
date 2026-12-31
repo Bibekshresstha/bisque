@@ -8,6 +8,7 @@ import type { Catalog, CatalogCollection, CatalogMedia, CatalogProduct, CatalogV
 import { localImageUrl } from '../catalog/images.js';
 import { ColorDrop, ImageDrop } from '../shim/drops.js';
 import type { ContentArticle, ContentPage, MenuLink, Store } from './store.js';
+import { plainText } from './text.js';
 
 export const SITE_URL = 'https://bisque-sthbibek.vercel.app';
 
@@ -70,10 +71,6 @@ export class DropFactory {
   products(handles: string[]): ProductDrop[] {
     return handles.map((handle) => this.product(handle)).filter((drop): drop is ProductDrop => drop !== null);
   }
-}
-
-function stripHtml(html: string): string {
-  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** product.metafields.bisque.height_cm -> { type, value } */
@@ -780,7 +777,7 @@ export class BlogsDrop extends Drop {
 
 /** Plain text of product HTML, for meta descriptions and search. */
 export function productText(product: CatalogProduct): string {
-  return stripHtml(product.description_html);
+  return plainText(product.description_html);
 }
 
 type GlazeEntry = Catalog['glazes'][number];

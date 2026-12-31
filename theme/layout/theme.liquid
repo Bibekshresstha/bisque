@@ -29,7 +29,7 @@
       {%- unless title_text contains brand_name %} &ndash; {{ brand_name | escape }}{% endunless -%}
     </title>
     {%- if page_description %}
-      <meta name="description" content="{{ page_description | escape | truncate: 160 }}">
+      <meta name="description" content="{{ page_description | truncate: 160 | escape }}">
     {%- endif %}
     {% render 'meta-tags' %}
 

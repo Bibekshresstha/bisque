@@ -275,6 +275,23 @@ describe('rendering the theme', () => {
     expect(await (await get('/password')).text()).toContain(`<p class="form-privacy">${privacyLink}</p>`);
   });
 
+  it('gives page_description as plain text, so the meta tags escape it once', async () => {
+    // Shopify hands themes page_description as text: tags gone, "&amp;" already "&". The theme
+    // escapes it once, so the tags read "Wedge &amp; Wheel", never "Wedge &amp;amp; Wheel".
+    const metas = (html: string) =>
+      [...html.matchAll(/<meta (?:name|property)="(?:description|og:description|twitter:description)" content="([^"]*)"/g)].map((match) => match[1]);
+    for (const path of ['/pages/about', '/pages/demo-checkout', '/policies/privacy-policy', '/products/bud-vase', '/collections/vases', '/blogs/journal']) {
+      const html = await (await get(path)).text();
+      const contents = metas(html);
+      expect(contents, path).toHaveLength(3);
+      for (const content of contents) expect(content, path).not.toMatch(/&amp;(amp|lt|gt|quot|#?\w+);/);
+    }
+    const about = metas(await (await get('/pages/about')).text());
+    expect(about[0]).toMatch(/^Wedge &amp; Wheel is a two-person pottery/);
+    // Truncated before it is escaped, so a cut never splits an entity.
+    for (const content of about) expect(content).not.toMatch(/&[a-z#0-9]*\.\.\.$/);
+  });
+
   it('sends Check out to a page that explains the demo has no checkout', async () => {
     const response = await runner.handle(
       new Request(`${BASE}/cart`, { method: 'POST', body: new URLSearchParams({ checkout: '' }) }),
