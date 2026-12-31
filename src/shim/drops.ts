@@ -1,4 +1,5 @@
 import { Drop } from 'liquidjs';
+import { localImageUrl } from '../catalog/images.js';
 import type { CatalogImage } from '../catalog/types.js';
 
 /** Liquid `image` (and image `media`) object. Outputs its URL, like Shopify's image drop. */
@@ -33,8 +34,10 @@ export class ImageDrop extends Drop {
     return this.src;
   }
 
+  /** `| json` (e.g. the models list for Shopify-XR): src is a file the demo serves, the full-size WebP, not the .jpg original. */
   toJSON() {
-    return { id: this.id, src: this.src, width: this.width, height: this.height, alt: this.alt, aspect_ratio: this.aspect_ratio };
+    const src = localImageUrl(this.src, this.width, this.width) ?? this.src;
+    return { id: this.id, src, width: this.width, height: this.height, alt: this.alt, aspect_ratio: this.aspect_ratio };
   }
 }
 

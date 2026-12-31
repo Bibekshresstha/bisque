@@ -72,9 +72,14 @@ describe('Theme Store requirements', () => {
     expect(html).toMatch(/data-model-lead="\d+" hidden/);
     expect(html).toMatch(/<template data-model-template>\s*<model-viewer/);
     expect(html).toMatch(/<button[^>]+data-shopify-xr[^>]+data-shopify-model3d-id="\d+"/);
-    const models = JSON.parse(/<script type="application\/json" data-product-models>([\s\S]*?)<\/script>/.exec(html)![1]) as { media_type: string }[];
+    const models = JSON.parse(/<script type="application\/json" data-product-models>([\s\S]*?)<\/script>/.exec(html)![1]) as {
+      media_type: string;
+      preview_image: { src: string };
+    }[];
     expect(models.length).toBeGreaterThan(0);
     expect(models.every((model) => model.media_type === 'model')).toBe(true);
+    // The preview is a file the demo serves (the full-size WebP), not the .jpg original it was made from.
+    for (const model of models) expect(model.preview_image.src).toMatch(/^\/cdn\/images\/[a-z0-9-]+-\d+\.webp\?v=/);
   });
 
   it('puts accelerated checkout buttons on the cart page and in the cart drawer, gated on the shop', async () => {
