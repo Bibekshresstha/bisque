@@ -614,19 +614,42 @@ test('the model plate and its poster follow the glaze', async ({ page }) => {
   await expect(viewer).toHaveAttribute('poster', /bud-vase--tenmoku/);
 });
 
+/** Whether WebGL draws on the processor (SwiftShader on CI), where a model's first frames hold
+    the page for seconds. With a graphics chip focus is on the model within a second. */
+async function drawsInSoftware(page: Page) {
+  const renderer = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return '';
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return name;
+  });
+  return /swiftshader|llvmpipe|softpipe|software/i.test(renderer);
+}
+
+/** An element's focus ring as the page draws it: style, width, colour and offset. */
+const ringOf = (target: Locator) =>
+  target.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.outlineOffset}`;
+  });
+
 test.describe('Turn it in 3D from the keyboard @engines', () => {
   // The button goes once the model opens, and focus went with it to the top of the page.
   // Shopify's viewer UI also moves the viewer into a box of its own, which drops focus again.
   // Once it has focus the model draws frame after frame (model-viewer's interaction prompt wiggles
-  // it), and on a computer without a graphics chip (CI) each frame holds the page: with other
-  // tests drawing beside it, the key presses after it ran past 30 s. So it runs with the live 3D
-  // tests, last and alone, with more time.
+  // it), and where WebGL draws on the processor (CI) each frame holds the page: with other tests
+  // drawing beside it, the key presses after it ran past 30 s. So it runs with the live 3D tests,
+  // last and alone, and has more time there.
   for (const ui of ['the demo viewer', "Shopify's viewer UI"]) {
     test(`keeps focus on the model with ${ui}`, { tag: '@live-3d' }, async ({ page, browserName }) => {
-      test.slow();
       // WebKit moves to buttons and links on Tab only with Option held, as Safari does.
       const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
       await page.goto('/products/bud-vase');
+      const software = await drawsInSoftware(page);
+      test.slow(software, 'WebGL draws on the processor here');
+      const modelWait = software ? 45_000 : 10_000;
       const plate = page.locator('.product__plate-item--model .product__plate');
       const turn = plate.getByRole('button', { name: 'Turn it in 3D' });
       await expect(turn).toBeVisible();
@@ -650,6 +673,8 @@ test.describe('Turn it in 3D from the keyboard @engines', () => {
         presses += 1;
       }
       await expect(turn, `Tab reaches Turn it in 3D (${presses} presses)`).toBeFocused();
+      const themeRing = await ringOf(turn);
+      expect(themeRing).toMatch(/^solid 2px /);
       await page.evaluate(() => {
         const state = window as Window & { focusDrops?: number };
         state.focusDrops = 0;
@@ -666,14 +691,45 @@ test.describe('Turn it in 3D from the keyboard @engines', () => {
           const active = document.activeElement;
           return active?.closest('.product__plate') ? (active.shadowRoot?.activeElement?.getAttribute('aria-label') ?? active.tagName) : (active?.tagName ?? 'none');
         });
-      await expect.poll(focusedCanvas, { timeout: 45_000 }).toMatch(/Bud Vase/);
+      await expect.poll(focusedCanvas, { timeout: modelWait }).toMatch(/Bud Vase/);
       expect(await page.evaluate(() => (window as Window & { focusDrops?: number }).focusDrops)).toBe(0);
-      // The canvas stays in the Tab order.
+      // The viewer's own focus line is a faint 1 px line inside it; the plate wears the theme's
+      // ring, the one the button had.
+      await expect.poll(() => ringOf(plate), { timeout: modelWait }).toBe(themeRing);
+      // The canvas stays in the Tab order, and the ring goes and comes back with the focus.
       await page.keyboard.press(tab);
+      await expect.poll(() => ringOf(plate), { timeout: modelWait }).not.toBe(themeRing);
       await page.keyboard.press(`Shift+${tab}`);
-      await expect.poll(focusedCanvas, { timeout: 20_000 }).toMatch(/Bud Vase/);
+      await expect.poll(focusedCanvas, { timeout: modelWait }).toMatch(/Bud Vase/);
+      await expect.poll(() => ringOf(plate), { timeout: modelWait }).toBe(themeRing);
     });
   }
+});
+
+test.describe('Turn it in 3D with the mouse @engines', () => {
+  // The plate's ring is for the keyboard: a click opens the model, and clicks on it, with none.
+  test('opens the model without a focus ring', { tag: '@live-3d' }, async ({ page, browserName }) => {
+    await page.goto('/products/bud-vase');
+    const software = await drawsInSoftware(page);
+    test.slow(software, 'WebGL draws on the processor here');
+    const modelWait = software ? 45_000 : 10_000;
+    const plate = page.locator('.product__plate-item--model .product__plate');
+    await plate.scrollIntoViewIfNeeded();
+    await plate.getByRole('button', { name: 'Turn it in 3D' }).click();
+    const viewer = plate.locator('model-viewer');
+    const modelHasFocus = () => viewer.evaluate((el) => el.shadowRoot?.activeElement?.classList.contains('userInput') ?? false);
+    // Safari and WebKit don't focus a clicked button, so focus stays where it was; the others
+    // pass it on to the model once it has loaded.
+    if (browserName === 'webkit') {
+      await expect.poll(() => viewer.evaluate((el) => (el as HTMLElement & { loaded?: boolean }).loaded ?? false), { timeout: modelWait }).toBe(true);
+    } else {
+      await expect.poll(modelHasFocus, { timeout: modelWait }).toBe(true);
+    }
+    expect(await ringOf(plate)).toMatch(/^none /);
+    await viewer.click();
+    await expect.poll(modelHasFocus, { timeout: modelWait }).toBe(true);
+    expect(await ringOf(plate)).toMatch(/^none /);
+  });
 });
 
 test('without WebGL the photo stays and a note replaces Turn it in 3D', async ({ page }) => {
@@ -691,6 +747,11 @@ test('without WebGL the photo stays and a note replaces Turn it in 3D', async ({
   await expect(plate.getByText("3D isn't available on this device")).toBeVisible();
   await expect(plate.locator('img')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Turn it in 3D' })).toHaveCount(0);
+  // The photo said "Bud Vase, 3D model", so a screen reader announced a model that isn't there.
+  // It describes the photo instead, the glaze that is picked, as the other plates do.
+  await expect(plate.locator(':scope > img')).toHaveAttribute('alt', 'Bud Vase in Celadon glaze');
+  await page.locator('.product__info label', { hasText: 'Ash' }).first().click();
+  await expect(plate.locator(':scope > img')).toHaveAttribute('alt', 'Bud Vase in Ash glaze');
 
   await page.goto('/');
   const planter = page.locator('.section-featured-product').filter({ hasText: 'Footed Planter' });
@@ -698,6 +759,7 @@ test('without WebGL the photo stays and a note replaces Turn it in 3D', async ({
   // One note on the lead plate; the model's own plate waits out of sight behind it.
   await expect(planter.getByText("3D isn't available on this device").filter({ visible: true })).toHaveCount(1);
   await expect(planter.getByRole('button', { name: 'Turn it in 3D' })).toHaveCount(0);
+  await expect(planter.locator('.product__plate-item--model img')).toHaveAttribute('alt', /^Footed Planter in [\w ]+ glaze$/);
   expect(await page.locator('model-viewer').count()).toBe(0);
 });
 

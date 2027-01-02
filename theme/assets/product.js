@@ -163,6 +163,24 @@ function glazeModelPlates(scope, photo) {
   }
 }
 
+/** The photo of the glaze that is picked, else the first photo, in a section's plates. */
+function currentPhoto(scope) {
+  const picker = scope.querySelector('variant-picker');
+  const media = picker?.variants && findVariant(picker.variants, picker.selectedOptions())?.media;
+  const list = scope.querySelector('[data-gallery-list]');
+  const item = (media && list?.querySelector(`[data-media-id="${media}"]`)) || list?.querySelector('.product__plate-item:not(.product__plate-item--model)');
+  return item?.querySelector('.product__plate > img') || null;
+}
+
+/** Whether focus on an element came from the keyboard (older browsers without :focus-visible say no). */
+function keyboardFocused(element) {
+  try {
+    return Boolean(element?.matches(':focus-visible'));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Resolves once the page has stopped scrolling, or after `quiet` ms when nothing scrolls.
  * The first frame of a 3D model can hold the main thread for a second or more on a slow phone
@@ -239,6 +257,11 @@ async function openModel(button, trigger = button) {
   viewer.addEventListener('load', () => applyGlaze(viewer, currentGlaze(scope)), { once: true });
   // Focus moves on to the model only if it is still on the plate (not if the shopper moved on).
   viewer.addEventListener('poster-dismissed', () => document.activeElement === plate && focusModel(plate, viewer), { once: true });
+  // The viewer's own focus line is a faint 1 px line inside it that the page can't style, and the
+  // viewer itself never matches :focus-visible. So the plate wears the theme's ring while the
+  // model has focus that came from the keyboard, and none after a click or a tap.
+  viewer.addEventListener('focusin', () => plate.classList.toggle('is-focus-visible', keyboardFocused(viewer.shadowRoot?.activeElement)));
+  viewer.addEventListener('focusout', () => plate.classList.remove('is-focus-visible'));
   plate.append(fragment);
   plate.classList.add('is-live');
   button.hidden = true;
@@ -275,6 +298,19 @@ function setupMedia() {
     const draws = canDraw3D();
     for (const button of buttons) button.hidden = !draws;
     for (const note of document.querySelectorAll('[data-model-unavailable]')) note.hidden = draws;
+    // Without 3D the model's plate is one more photo, so it shows the glaze that is picked and
+    // says so; its alt named a 3D model that isn't there.
+    if (!draws) {
+      const scopes = new Set([...document.querySelectorAll('.product__plate-item--model')].map((item) => item.closest('.shopify-section') || document));
+      for (const scope of scopes) {
+        const photo = currentPhoto(scope);
+        if (photo) glazeModelPlates(scope, photo);
+        else {
+          const title = scope.querySelector('.product__title')?.textContent.trim() || '';
+          for (const image of scope.querySelectorAll('.product__plate-item--model .product__plate > img')) image.alt = title;
+        }
+      }
+    }
   }
   document.addEventListener('click', (event) => {
     const lead = event.target.closest('[data-model-lead]');

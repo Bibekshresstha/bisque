@@ -11,14 +11,16 @@
 
 /* Plates: a swipeable strip below 990 px, one plate tall, so the name, price and glazes are
    on the first screen (beside the strip from 750 px, under it on phones). A stack with a lead
-   plate from 990 px. */
+   plate from 990 px. The strip scrolls, so it would cut a plate's focus ring (2 px, 3 px out):
+   it keeps that much room around the plates, and takes it back with its margins. */
 .product__plates {
+  --ring-room: 5px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 84%;
   gap: var(--space-2);
-  margin: 0 calc(var(--gutter) * -1);
-  padding: 0 var(--gutter);
+  margin: calc(var(--ring-room) * -1) calc(var(--gutter) * -1);
+  padding: var(--ring-room) var(--gutter);
   list-style: none;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -79,9 +81,9 @@
 @media (min-width: 750px) and (max-width: 989px) {
   .product__plates {
     grid-auto-columns: 100%;
-    margin: 0;
-    padding: 0;
-    scroll-padding-inline: 0;
+    margin: calc(var(--ring-room) * -1);
+    padding: var(--ring-room);
+    scroll-padding-inline: var(--ring-room);
   }
 }
 /* Beside the card the strip stays in view while the card scrolls (when it fits the screen). */
@@ -141,6 +143,12 @@
 }
 .product__plate.is-live > img {
   visibility: hidden;
+}
+/* The model's own focus line is faint; the plate wears the theme's ring while the model has
+   keyboard focus (product.js sets the class, the viewer itself never matches :focus-visible). */
+.product__plate.is-focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }
 .product__xr {
   margin-top: var(--space-3);
