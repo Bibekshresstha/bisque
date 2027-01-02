@@ -617,8 +617,13 @@ test('the model plate and its poster follow the glaze', async ({ page }) => {
 test.describe('Turn it in 3D from the keyboard @engines', () => {
   // The button goes once the model opens, and focus went with it to the top of the page.
   // Shopify's viewer UI also moves the viewer into a box of its own, which drops focus again.
+  // Once it has focus the model draws frame after frame (model-viewer's interaction prompt wiggles
+  // it), and on a computer without a graphics chip (CI) each frame holds the page: with other
+  // tests drawing beside it, the key presses after it ran past 30 s. So it runs with the live 3D
+  // tests, last and alone, with more time.
   for (const ui of ['the demo viewer', "Shopify's viewer UI"]) {
-    test(`keeps focus on the model with ${ui}`, async ({ page, browserName }) => {
+    test(`keeps focus on the model with ${ui}`, { tag: '@live-3d' }, async ({ page, browserName }) => {
+      test.slow();
       // WebKit moves to buttons and links on Tab only with Option held, as Safari does.
       const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
       await page.goto('/products/bud-vase');
@@ -637,10 +642,14 @@ test.describe('Turn it in 3D from the keyboard @engines', () => {
           };
         });
       }
-      for (let presses = 0; presses < 120 && !(await turn.evaluate((el) => el === document.activeElement)); presses++) {
+      // A keyboard user tabs from the top of the page: the button comes right after the header
+      // (9 presses on a phone, 14 on a desktop).
+      let presses = 0;
+      while (presses < 30 && !(await turn.evaluate((el) => el === document.activeElement))) {
         await page.keyboard.press(tab);
+        presses += 1;
       }
-      await expect(turn).toBeFocused();
+      await expect(turn, `Tab reaches Turn it in 3D (${presses} presses)`).toBeFocused();
       await page.evaluate(() => {
         const state = window as Window & { focusDrops?: number };
         state.focusDrops = 0;
@@ -657,12 +666,12 @@ test.describe('Turn it in 3D from the keyboard @engines', () => {
           const active = document.activeElement;
           return active?.closest('.product__plate') ? (active.shadowRoot?.activeElement?.getAttribute('aria-label') ?? active.tagName) : (active?.tagName ?? 'none');
         });
-      await expect.poll(focusedCanvas, { timeout: 20_000 }).toMatch(/Bud Vase/);
+      await expect.poll(focusedCanvas, { timeout: 45_000 }).toMatch(/Bud Vase/);
       expect(await page.evaluate(() => (window as Window & { focusDrops?: number }).focusDrops)).toBe(0);
       // The canvas stays in the Tab order.
       await page.keyboard.press(tab);
       await page.keyboard.press(`Shift+${tab}`);
-      await expect.poll(focusedCanvas).toMatch(/Bud Vase/);
+      await expect.poll(focusedCanvas, { timeout: 20_000 }).toMatch(/Bud Vase/);
     });
   }
 });
