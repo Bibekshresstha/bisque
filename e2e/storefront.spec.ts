@@ -202,17 +202,31 @@ test.describe('cart changes', () => {
       expect(await lines(page)).toEqual(['bud-vase x1']);
     });
 
-    test('a + right before leaving the page is still sent', async ({ page, browserName }) => {
+    test('a + right before leaving the page is still sent', async ({ page }) => {
       // Playwright's WebKit often drops the leaving page's pagehide work while a routed request is
-      // held (about 1 in 3 here; 1 in 40 with a slow server instead of a route; never in Chromium or
-      // Firefox), so this one runs in Chromium and Firefox only.
-      test.skip(browserName === 'webkit', 'pagehide is unreliable in WebKit while a routed request is held');
+      // held (about 1 in 3 runs), so the tap goes into the copy for the next page as it is made.
       await seed(page, ['tea-bowl']);
       await page.goto('/cart', ready);
       await page.locator('.cart-page').getByRole('button', { name: 'One more Tea Bowl' }).click();
       expect(await scriptRan(page)).toBe(false);
       await page.goto('/collections/vases');
       await expect.poll(() => lines(page)).toEqual(['tea-bowl x2']);
+    });
+
+    test('that + leaves no copy behind once the cart has it, so a later change stays', async ({ page }) => {
+      // The next page sends the copy again: one left over would undo the − made after it.
+      await seed(page, ['tea-bowl']);
+      await page.goto('/cart', ready);
+      const cartPage = page.locator('.cart-page');
+      await cartPage.getByRole('button', { name: 'One more Tea Bowl' }).click();
+      expect(await scriptRan(page)).toBe(false);
+      await expect.poll(() => lines(page), { timeout: 8000 }).toEqual(['tea-bowl x2']);
+      await cartPage.getByRole('button', { name: 'One fewer Tea Bowl' }).click();
+      await expect.poll(() => lines(page)).toEqual(['tea-bowl x1']);
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('bisque:pending-cart'))).toBeNull();
+      await page.goto('/collections/vases');
+      await page.waitForLoadState('networkidle');
+      expect(await lines(page)).toEqual(['tea-bowl x1']);
     });
   });
 

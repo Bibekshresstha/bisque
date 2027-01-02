@@ -7,7 +7,7 @@
    sent when the drawer closes and before the shopper follows a link or checks out, and with
    keepalive when the page is left any other way (with a copy the next page sends again, in
    case the keepalive request lands after that page has read the cart). */
-import { cart, defineElement, isLeaving, keepPendingCart, takeEarlyCart, toast } from '@theme/global';
+import { cart, defineElement, forgetPendingCart, isLeaving, keepPendingCart, takeEarlyCart, toast } from '@theme/global';
 
 const root = (window.theme?.routes?.root || '/').replace(/\/?$/, '/');
 const STEP_DELAY = 350;
@@ -70,6 +70,7 @@ async function sendLine(key, quantity) {
     // The cart refused: the line may already be gone (another tab), or the stock is lower. The
     // cart's own state wins: show it again, then say why under the line.
     if (wanted.get(key) === quantity) wanted.delete(key);
+    forgetPendingCart({ updates: { [key]: quantity } });
     if (!isLeaving()) {
       const ticket = shownFor;
       await cart.refresh().catch(() => {});
@@ -80,6 +81,8 @@ async function sendLine(key, quantity) {
     if (queued.get(key) === quantity) queued.delete(key);
   }
   if (wanted.get(key) === quantity) wanted.delete(key);
+  // A tap made before this script ran was also kept for the next page: the cart has it now.
+  forgetPendingCart({ updates: { [key]: quantity } });
 }
 
 async function sendNote(value) {

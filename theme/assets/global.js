@@ -156,19 +156,58 @@ function bumpCount() {
 // server answers first), and the drawer would show the old amounts until the next change.
 // Quantities are absolute, so sending them again is harmless: send them first, render from
 // that answer, then forget them. Only for the next page: a copy older than this is stale.
+// Taps made before cart-items.js runs go into the copy the moment they are made (leaving can
+// skip the page's pagehide work), and come out of it once the cart has answered them.
 const PENDING_CART = 'bisque:pending-cart';
 const PENDING_FOR = 15000;
 
-/** Keeps changes the cart has not confirmed for the next page (called at pagehide). */
-export function keepPendingCart(body) {
+function readPendingCart() {
   try {
-    sessionStorage.setItem(PENDING_CART, JSON.stringify({ at: Date.now(), ...body }));
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_CART) || 'null');
+    return saved && typeof saved === 'object' ? saved : null;
+  } catch {
+    return null; /* storage off or a broken copy */
+  }
+}
+
+function writePendingCart(saved) {
+  try {
+    sessionStorage.setItem(PENDING_CART, JSON.stringify(saved));
   } catch {
     /* storage off (private mode): the keepalive request still goes */
   }
 }
 
-function forgetPendingCart() {
+/** Keeps changes the cart has not confirmed for the next page (called at pagehide). */
+export function keepPendingCart(body) {
+  writePendingCart({ at: Date.now(), ...body });
+}
+
+/** Adds one line's change to the copy as it is asked for, like the inline script in theme.liquid. */
+function keepPendingLine(key, quantity) {
+  let saved = readPendingCart();
+  if (!saved || !(Date.now() - saved.at < PENDING_FOR)) saved = {};
+  saved.updates = { ...saved.updates, [key]: quantity };
+  saved.at = Date.now();
+  writePendingCart(saved);
+}
+
+/**
+ * Takes what the cart has answered out of the copy (all of it when `answered` is left out). A
+ * newer amount asked for the same line since stays.
+ */
+export function forgetPendingCart(answered) {
+  const saved = answered && readPendingCart();
+  if (saved) {
+    for (const [key, quantity] of Object.entries(answered.updates ?? {})) {
+      if (saved.updates?.[key] === quantity) delete saved.updates[key];
+    }
+    if ('note' in answered && saved.note === answered.note) delete saved.note;
+    if (Object.keys(saved.updates ?? {}).length > 0 || 'note' in saved) {
+      writePendingCart(saved);
+      return;
+    }
+  }
   try {
     sessionStorage.removeItem(PENDING_CART);
   } catch {
@@ -177,24 +216,21 @@ function forgetPendingCart() {
 }
 
 async function restorePendingCart() {
-  let saved = null;
-  try {
-    saved = JSON.parse(sessionStorage.getItem(PENDING_CART) || 'null');
-  } catch {
-    /* storage off or a broken copy */
-  }
+  const saved = readPendingCart();
   if (!saved) return;
   const { at, updates, note } = saved;
-  const body = {};
-  if (updates && typeof updates === 'object' && Object.keys(updates).length) body.updates = updates;
-  if (typeof note === 'string') body.note = note;
-  // Taps made on this page before this module ran go through the cart queue instead (in order).
-  for (const [key] of window.earlyCartTaps || []) delete body.updates?.[key];
-  if (body.updates && Object.keys(body.updates).length === 0) delete body.updates;
-  if (!(Date.now() - at < PENDING_FOR) || Object.keys(body).length === 0) {
+  if (!(Date.now() - at < PENDING_FOR)) {
     forgetPendingCart();
     return;
   }
+  const body = {};
+  if (updates && typeof updates === 'object' && Object.keys(updates).length) body.updates = { ...updates };
+  if (typeof note === 'string') body.note = note;
+  // Taps made on this page before this module ran go through the cart queue instead (in order),
+  // and stay in the copy until the cart has answered them.
+  for (const [key] of window.earlyCartTaps || []) delete body.updates?.[key];
+  if (body.updates && Object.keys(body.updates).length === 0) delete body.updates;
+  if (Object.keys(body).length === 0) return;
   // Quantities go line by line through change.js: Shopify's update.js does not look at the stock,
   // so the leaving page's update.js beacon can leave a line over it, and change.js cuts it back.
   let refused = false;
@@ -208,11 +244,11 @@ async function restorePendingCart() {
       }
     }
     if ('note' in body) await cartRequest('cart/update.js', { note: body.note }, { quiet: true });
-    forgetPendingCart();
+    forgetPendingCart(body);
   } catch (error) {
     // A request that never got an answer leaves the copy for the next page.
     if (!(error instanceof TypeError)) {
-      forgetPendingCart();
+      forgetPendingCart(body);
       refused = true;
     }
   }
@@ -231,8 +267,8 @@ document.addEventListener('cart:refresh', () => {
 /* ---------- Cart line taps before cart-items.js has run ---------- */
 // The lines' steppers load when the cart first shows. A tap on +, - or Remove (or a typed amount)
 // in the moment before they run used to do nothing: show it at once and keep it here, and
-// cart-items.js sends what was kept as it starts. Leaving first sends it the way cart-items.js
-// does (keepalive, plus a copy for the next page).
+// cart-items.js sends what was kept as it starts. It also goes into the copy for the next page
+// at once, and leaving first sends it the way cart-items.js does (keepalive).
 const earlyCart = new Map(); // line key → quantity
 
 /** The changes asked for before cart-items.js ran (each only once). */
@@ -240,6 +276,11 @@ export function takeEarlyCart() {
   const changes = new Map(earlyCart);
   earlyCart.clear();
   return changes;
+}
+
+function keepEarlyLine(key, quantity) {
+  earlyCart.set(key, quantity);
+  keepPendingLine(key, quantity);
 }
 
 function keepEarly(event) {
@@ -250,20 +291,20 @@ function keepEarly(event) {
     const input = event.target.closest('input[data-line-key]');
     const quantity = Math.floor(Number(input?.value));
     if (!input || !Number.isFinite(quantity) || quantity < 0) return;
-    earlyCart.set(input.dataset.lineKey, quantity);
+    keepEarlyLine(input.dataset.lineKey, quantity);
   } else {
     const control = event.target.closest('[data-step], [data-remove-line]');
     if (!control) return;
     event.preventDefault();
     if (control.dataset.removeLine) {
-      earlyCart.set(control.dataset.removeLine, 0);
+      keepEarlyLine(control.dataset.removeLine, 0);
       control.closest('.cart-line')?.classList.add('is-removing');
     } else {
       const input = control.parentElement.querySelector('input[data-line-key]');
       if (!input) return;
       const quantity = Math.min(Number(input.max) || 99, Math.max(0, Number(input.value) + Number(control.dataset.step)));
       input.value = String(quantity);
-      earlyCart.set(input.dataset.lineKey, quantity);
+      keepEarlyLine(input.dataset.lineKey, quantity);
     }
   }
   load(host.dataset.module);
@@ -274,7 +315,7 @@ document.addEventListener('change', keepEarly, true);
 addEventListener('pagehide', () => {
   if (earlyCart.size === 0) return;
   const body = { updates: Object.fromEntries(earlyCart) };
-  keepPendingCart(body);
+  for (const [key, quantity] of earlyCart) keepPendingLine(key, quantity); // fresh for the next page
   try {
     fetch(`${root}cart/update.js`, {
       method: 'POST',
