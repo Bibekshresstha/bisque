@@ -191,11 +191,37 @@ function afterScroll(quiet = 120, cap = 1500) {
 
 const openingPlates = new WeakSet();
 
-async function openModel(button) {
+/**
+ * Keeps keyboard focus on the plate while its model loads, so a shopper who pressed "Turn it in 3D"
+ * is not dropped back to the top of the page when the button goes. The plate is focusable only
+ * until focus leaves it.
+ */
+function holdFocus(plate) {
+  plate.tabIndex = -1;
+  plate.focus({ preventScroll: true });
+  plate.addEventListener('blur', () => plate.removeAttribute('tabindex'), { once: true });
+}
+
+/**
+ * Moves focus to the model: model-viewer's own canvas (arrow keys turn it), else the viewer's first
+ * control, else the plate itself.
+ */
+function focusModel(plate, viewer) {
+  const targets = [viewer.shadowRoot?.querySelector('.userInput'), ...plate.querySelectorAll('button:not([hidden])')];
+  for (const target of targets) {
+    target?.focus({ preventScroll: true });
+    if (plate.contains(document.activeElement) && document.activeElement !== plate) return;
+  }
+  if (!plate.contains(document.activeElement)) holdFocus(plate);
+}
+
+/** `trigger` is the button the shopper pressed; it goes away once the model opens. */
+async function openModel(button, trigger = button) {
   const plate = button.closest('.product__plate');
   const template = plate?.querySelector('[data-model-template]');
   if (!plate || !template || plate.classList.contains('is-live') || openingPlates.has(plate)) return;
   openingPlates.add(plate);
+  if (document.activeElement === trigger) holdFocus(plate);
   const scope = plate.closest('.shopify-section') || document;
   // The plate fits the screen; bring all of it into view (no jump when it already is), and
   // start the model only once it is there. The photo stays until the viewer takes its place.
@@ -211,6 +237,8 @@ async function openModel(button) {
   if (prefersReducedMotion()) viewer.removeAttribute('auto-rotate');
   applyGlaze(viewer, currentGlaze(scope));
   viewer.addEventListener('load', () => applyGlaze(viewer, currentGlaze(scope)), { once: true });
+  // Focus moves on to the model only if it is still on the plate (not if the shopper moved on).
+  viewer.addEventListener('poster-dismissed', () => document.activeElement === plate && focusModel(plate, viewer), { once: true });
   plate.append(fragment);
   plate.classList.add('is-live');
   button.hidden = true;
@@ -220,8 +248,10 @@ async function openModel(button) {
       version: '1.0',
       onLoad(error) {
         if (error) return;
+        // Shopify's viewer UI moves the viewer into its own box, which drops the focus on it.
+        const focused = plate.contains(document.activeElement);
         plate.modelViewerUI = new window.Shopify.ModelViewerUI(viewer);
-        viewer.focus({ preventScroll: true });
+        if (focused && !plate.contains(document.activeElement)) focusModel(plate, viewer);
       },
     },
   ]);
@@ -234,8 +264,8 @@ function openLeadModel(button) {
   const open = item?.querySelector('[data-model-open]');
   if (!open) return;
   list.prepend(item);
+  openModel(open, button);
   button.hidden = true;
-  openModel(open);
 }
 
 function setupMedia() {

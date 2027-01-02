@@ -504,6 +504,59 @@ test('the model plate and its poster follow the glaze', async ({ page }) => {
   await expect(viewer).toHaveAttribute('poster', /bud-vase--tenmoku/);
 });
 
+test.describe('Turn it in 3D from the keyboard @engines', () => {
+  // The button goes once the model opens, and focus went with it to the top of the page.
+  // Shopify's viewer UI also moves the viewer into a box of its own, which drops focus again.
+  for (const ui of ['the demo viewer', "Shopify's viewer UI"]) {
+    test(`keeps focus on the model with ${ui}`, async ({ page, browserName }) => {
+      // WebKit moves to buttons and links on Tab only with Option held, as Safari does.
+      const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+      await page.goto('/products/bud-vase');
+      const plate = page.locator('.product__plate-item--model .product__plate');
+      const turn = plate.getByRole('button', { name: 'Turn it in 3D' });
+      await expect(turn).toBeVisible();
+      if (ui !== 'the demo viewer') {
+        await page.evaluate(() => {
+          const shopify = (window as unknown as { Shopify: { ModelViewerUI: unknown } }).Shopify;
+          shopify.ModelViewerUI = function (viewer: HTMLElement) {
+            const box = document.createElement('div');
+            box.className = 'shopify-model-viewer-ui';
+            viewer.before(box);
+            box.append(viewer);
+            box.insertAdjacentHTML('beforeend', '<button type="button" hidden>Play 3D Viewer</button><button type="button">Zoom In</button>');
+          };
+        });
+      }
+      for (let presses = 0; presses < 120 && !(await turn.evaluate((el) => el === document.activeElement)); presses++) {
+        await page.keyboard.press(tab);
+      }
+      await expect(turn).toBeFocused();
+      await page.evaluate(() => {
+        const state = window as Window & { focusDrops?: number };
+        state.focusDrops = 0;
+        setInterval(() => {
+          if (document.activeElement === document.body) state.focusDrops! += 1;
+        }, 10);
+      });
+      await page.keyboard.press('Enter');
+
+      // Focus waits on the plate while the model loads, then moves to the model itself: the
+      // canvas that the arrow keys turn.
+      const focusedCanvas = () =>
+        page.evaluate(() => {
+          const active = document.activeElement;
+          return active?.closest('.product__plate') ? (active.shadowRoot?.activeElement?.getAttribute('aria-label') ?? active.tagName) : (active?.tagName ?? 'none');
+        });
+      await expect.poll(focusedCanvas, { timeout: 20_000 }).toMatch(/Bud Vase/);
+      expect(await page.evaluate(() => (window as Window & { focusDrops?: number }).focusDrops)).toBe(0);
+      // The canvas stays in the Tab order.
+      await page.keyboard.press(tab);
+      await page.keyboard.press(`Shift+${tab}`);
+      await expect.poll(focusedCanvas).toMatch(/Bud Vase/);
+    });
+  }
+});
+
 test('without WebGL the photo stays and a note replaces Turn it in 3D', async ({ page }) => {
   // The viewer used to open as an empty beige tile and log "Error creating WebGL context".
   await page.addInitScript(() => {
