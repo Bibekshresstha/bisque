@@ -1,15 +1,28 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const errors: string[] = [];
+const cutShort = new Set<string>();
 test.beforeEach(({ page }) => {
   errors.length = 0;
+  cutShort.clear();
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
+  page.on('requestfailed', (request) => {
+    if (/NS_BINDING_ABORTED|ERR_ABORTED|cancelled/i.test(request.failure()?.errorText ?? '')) cutShort.add(request.url());
+  });
 });
+// Firefox prints this status (NS_BINDING_ABORTED) in a font error when a navigation cut it short.
+const abortedStatus = /status=2152398850\b/;
 test.afterEach(() => {
-  expect(errors, 'console errors').toEqual([]);
+  // Firefox logs a picture or font whose download a navigation cut short as an error ("Image
+  // corrupt or truncated", "downloadable font: download failed"), e.g. when a test reloads on
+  // purpose. Such an error is excused only when that very request was aborted, or the error says
+  // so itself; a file that is really broken or missing downloads in full (or answers 404) and
+  // still counts.
+  const real = errors.filter((text) => !abortedStatus.test(text) && ![...cutShort].some((url) => text.includes(url)));
+  expect(real, 'console errors').toEqual([]);
 });
 
 async function openFilters(page: Page) {
