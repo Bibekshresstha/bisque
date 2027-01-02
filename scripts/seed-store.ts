@@ -22,7 +22,8 @@
  *                media/photos and the media/models/<handle>.glb 3D model
  *   order        manual collection order and product media order, as in the catalog
  *   publish      products and collections on the Online Store
- *   pages, blog, menus   from data/content.json (blog articles get their product's photo)
+ *   pages, blog, menus   from data/content.json (blog articles get their product's photo; the
+ *                demo-checkout page is the Vercel demo's own, so it is skipped, and hidden if present)
  *
  * --dry-run treats the store as empty and runs every step's planning without calling Shopify (no
  * CLI, no network): it reads the data and media from disk and prints each mutation it would send,
@@ -183,6 +184,13 @@ const sameFile = (url: string | null | undefined, name: string) => {
 // ---------------------------------------------------------------------------------------------
 const catalog = loadCatalog(root);
 const content = readJson<Content>('data/content.json');
+/**
+ * Pages only the Vercel demo needs: demo-checkout stands in for Shopify's checkout there. A real
+ * store has its own checkout, so the seed never creates these, and hides (never deletes) any copy
+ * an earlier seed left behind.
+ */
+const DEMO_ONLY_PAGES = new Set(['demo-checkout']);
+const storePagesToSeed = content.pages.filter((page) => !DEMO_ONLY_PAGES.has(page.handle));
 const NS = 'bisque';
 const GLAZE_TYPE = 'glaze';
 
@@ -980,7 +988,19 @@ async function seedPages() {
   const existing = await storePages();
   let created = 0;
   let updated = 0;
-  for (const page of content.pages) {
+  for (const handle of DEMO_ONLY_PAGES) {
+    const id = existing.get(handle);
+    if (!id) continue;
+    const result = await send<{ pageUpdate: { userErrors: UserError[] } }>(
+      'pageUpdate',
+      `mutation($id: ID!, $page: PageUpdateInput!) { pageUpdate(id: $id, page: $page) { page { id } userErrors { field message code } } }`,
+      { id, page: { isPublished: false } },
+      () => ({ pageUpdate: { userErrors: [] } }),
+    );
+    check(`page ${handle}`, result.pageUpdate);
+    log(`pages: ${handle} is for the Vercel demo only, so it is hidden here (unpublished, not deleted)`);
+  }
+  for (const page of storePagesToSeed) {
     const input = {
       title: page.title,
       handle: page.handle,
@@ -1009,7 +1029,7 @@ async function seedPages() {
       created++;
     }
   }
-  log(`pages: ${content.pages.length} (${content.pages.map((page) => page.handle).join(', ')}): ${created} created, ${updated} updated`);
+  log(`pages: ${storePagesToSeed.length} (${storePagesToSeed.map((page) => page.handle).join(', ')}): ${created} created, ${updated} updated`);
 }
 
 async function storeBlogs() {
@@ -1113,7 +1133,7 @@ async function seedMenus() {
       ids: new Map([...collections].map(([key, value]) => [key, value.id])),
       seeded: new Set(catalog.collections.map((collection) => collection.handle)),
     },
-    pages: { type: 'PAGE', kind: 'Page', ids: pages, seeded: new Set(content.pages.map((page) => page.handle)) },
+    pages: { type: 'PAGE', kind: 'Page', ids: pages, seeded: new Set(storePagesToSeed.map((page) => page.handle)) },
     blogs: { type: 'BLOG', kind: 'Blog', ids: blogs, seeded: new Set(Object.keys(content.blogs)) },
   };
   const toItem = (link: MenuLink): MenuItem => {
