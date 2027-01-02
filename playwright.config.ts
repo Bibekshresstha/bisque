@@ -27,6 +27,14 @@ export default defineConfig({
     { name: 'phone', use: phone, grepInvert: /@live-3d/ },
     { name: 'desktop live 3D', use: desktop, grep: /@live-3d/, workers: 1, dependencies: ['desktop', 'phone'] },
     { name: 'phone live 3D', use: phone, grep: /@live-3d/, workers: 1, dependencies: ['desktop live 3D'] },
+    // Engine checks: tests tagged @engines also run in WebKit (iPhone) and Firefox, locally
+    // (CI installs Chromium only).
+    ...(process.env.CI
+      ? []
+      : [
+          { name: 'iphone-webkit', use: devices['iPhone 13'], grep: /@engines/ },
+          { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1366, height: 800 } }, grep: /@engines/ },
+        ]),
   ],
   webServer: remote
     ? undefined

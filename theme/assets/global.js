@@ -188,6 +188,9 @@ async function restorePendingCart() {
   const body = {};
   if (updates && typeof updates === 'object' && Object.keys(updates).length) body.updates = updates;
   if (typeof note === 'string') body.note = note;
+  // Taps made on this page before this module ran go through the cart queue instead (in order).
+  for (const [key] of window.earlyCartTaps || []) delete body.updates?.[key];
+  if (body.updates && Object.keys(body.updates).length === 0) delete body.updates;
   if (!(Date.now() - at < PENDING_FOR) || Object.keys(body).length === 0) {
     forgetPendingCart();
     return;
@@ -460,3 +463,15 @@ document.addEventListener('focusin', (event) => {
 
 // Theme editor: sections re-render in place.
 document.addEventListener('shopify:section:load', (event) => scan(event.target));
+
+/* Cart taps made before this module ran, caught by the inline script in theme.liquid: from now on
+   keepEarly and cart-items.js answer, and these join the taps cart-items.js takes as it starts.
+   Last in the module, so load() and everything it uses are ready. */
+const inlineCartTaps = window.earlyCartTaps || [];
+inlineCartTaps.off = true;
+for (const [key, quantity] of inlineCartTaps) {
+  earlyCart.set(key, quantity);
+  const input = document.querySelector(`cart-items input[data-line-key="${CSS.escape(key)}"]`);
+  load(input?.closest('cart-items[data-module]')?.dataset.module);
+}
+window.earlyCartTaps = []; // handed over

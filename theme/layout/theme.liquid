@@ -129,6 +129,31 @@
           cartError: {{ 'cart.general.error' | t | json }}
         }
       };
+      {%- comment -%}
+        Cart taps before global.js runs (a slow network; Firefox may run modules after the first taps):
+        + − and typed amounts show at once and go into this tab's pending cart, and global.js hands
+        them to the cart queue. Remove is a link, so it works on its own.
+      {%- endcomment %}
+      (function (taps) {
+        function tap(e) {
+          var step = e.target.closest && e.target.closest('cart-items [data-step]'), input = step ? step.parentElement.querySelector('input[data-line-key]') : e.target, q, kept;
+          if (taps.off || !input || !input.matches || !input.matches('cart-items input[data-line-key]') || (!step && e.type == 'click')) return;
+          q = Math.floor(step ? Math.min(+input.max || 99, Math.max(0, +input.value + +step.dataset.step)) : +input.value);
+          if (!(q >= 0)) return;
+          input.value = q;
+          taps.push([input.dataset.lineKey, q]);
+          try {
+            kept = JSON.parse(sessionStorage.getItem('bisque:pending-cart')) || {};
+            if (!(Date.now() - kept.at < 15000)) kept = {};
+            kept.updates = kept.updates || {};
+            kept.updates[input.dataset.lineKey] = q;
+            kept.at = Date.now();
+            sessionStorage.setItem('bisque:pending-cart', JSON.stringify(kept));
+          } catch (x) {}
+        }
+        addEventListener('click', tap);
+        addEventListener('change', tap);
+      })((window.earlyCartTaps = []));
     </script>
     <script src="{{ 'global.js' | asset_url }}" type="module"></script>
 
