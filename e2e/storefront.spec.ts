@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 const errors: string[] = [];
 const cutShort = new Set<string>();
@@ -75,6 +75,24 @@ test.describe('cart changes', () => {
     const cart = (await (await page.request.get('/cart.js')).json()) as { items: Array<{ handle: string; quantity: number }> };
     return cart.items.map((item) => `${item.handle} x${item.quantity}`);
   }
+  // Shopify builds the checkout from the cart as the Check out post leaves it (the leaving page's
+  // keepalive request comes too late for it): this reads the cart the checkout was asked with,
+  // from its cookie, through a request context that has no cookies of its own.
+  function checkoutGets(page: Page, request: APIRequestContext) {
+    const got: Array<Promise<string[]>> = [];
+    page.on('request', (sent) => {
+      if (!sent.isNavigationRequest() || !/\/pages\/demo-checkout/.test(sent.url())) return;
+      got.push(
+        sent.allHeaders().then(async (headers) => {
+          const cart = (await (await request.get('/cart.js', { headers: { cookie: headers.cookie ?? '' } })).json()) as {
+            items: Array<{ handle: string; quantity: number }>;
+          };
+          return cart.items.map((item) => `${item.handle} x${item.quantity}`);
+        }),
+      );
+    });
+    return () => Promise.all(got);
+  }
 
   test('+ on one line, then Remove on an earlier line at once, changes the right pots', async ({ page }) => {
     await seed(page, ['tea-bowl', 'bud-vase', 'everyday-mug']);
@@ -118,7 +136,8 @@ test.describe('cart changes', () => {
     await expect(cartPage.getByRole('link', { name: /^Remove Bud Vase/ })).toBeFocused();
   });
 
-  test('a + right before View cart, Check out or leaving the page is not lost', async ({ page }) => {
+  test('a + right before View cart, Check out or leaving the page is not lost', async ({ page, request }) => {
+    const got = checkoutGets(page, request);
     await page.goto('/products/bud-vase');
     await page.locator('.product__info').getByRole('button', { name: 'Add to cart' }).click();
     const drawer = page.locator('#CartDrawer');
@@ -132,13 +151,42 @@ test.describe('cart changes', () => {
     await cartPage.getByRole('button', { name: 'One more Bud Vase' }).click();
     await cartPage.getByRole('button', { name: 'Check out' }).click();
     await expect(page).toHaveURL(/\/pages\/demo-checkout/);
-    expect(await lines(page)).toEqual(['bud-vase x3']);
+    expect(await got()).toEqual([['bud-vase x3']]);
 
     // Any other way out (here a typed URL) sends the waiting change with keepalive.
     await page.goto('/cart');
     await cartPage.getByRole('button', { name: 'One more Bud Vase' }).click();
     await page.goto('/collections/vases');
     await expect.poll(() => lines(page)).toEqual(['bud-vase x4']);
+  });
+
+  // The Check out post carries the amounts on screen (updates[], as Shopify's cart form does), and
+  // it waits only a moment for a change the cart has not answered: it must never hang on one.
+  for (const where of ['the cart page', 'the drawer'] as const) {
+    test(`+ then Check out on ${where} while the cart never answers checks out the new amount @engines`, async ({ page, request }) => {
+      await seed(page, ['tea-bowl']);
+      await page.goto(where === 'the cart page' ? '/cart' : '/collections/vases');
+      const scope = where === 'the cart page' ? page.locator('.cart-page') : page.locator('#CartDrawer');
+      if (where === 'the drawer') await page.locator('#CartLink').click();
+      await expect.poll(() => page.evaluate(() => Boolean(customElements.get('cart-items')))).toBe(true);
+      const got = checkoutGets(page, request);
+      await page.route('**/cart/change.js', () => undefined); // never answers
+      await scope.getByRole('button', { name: 'One more Tea Bowl' }).click();
+      await scope.getByRole('button', { name: 'Check out' }).click();
+      await expect(page).toHaveURL(/\/pages\/demo-checkout/, { timeout: 8000 });
+      expect(await got()).toEqual([['tea-bowl x2']]);
+    });
+  }
+
+  test('Enter in an amount box saves it and stays on the cart page @engines', async ({ page }) => {
+    await seed(page, ['tea-bowl']);
+    await page.goto('/cart');
+    await expect.poll(() => page.evaluate(() => Boolean(customElements.get('cart-items')))).toBe(true);
+    const box = page.locator('.cart-page').getByRole('spinbutton', { name: 'Quantity of Tea Bowl' });
+    await box.fill('3');
+    await box.press('Enter');
+    await expect.poll(() => lines(page)).toEqual(['tea-bowl x3']);
+    await expect(page).toHaveURL(/\/cart$/);
   });
 
   test('+ then Close and reload keeps the new amount, even when the change lands late', async ({ page }) => {
@@ -226,6 +274,30 @@ test.describe('cart changes', () => {
       await expect.poll(() => lines(page)).toEqual(['tea-bowl x2']);
     });
 
+    // Live, 1 run in 10: + then Check out at once, before this script ran, and checkout had the
+    // old amount. The post itself carries what the shopper sees.
+    test('+ then Check out at once checks out the new amount', async ({ page, request }) => {
+      await seed(page, ['tea-bowl']);
+      const got = checkoutGets(page, request);
+      await page.goto('/cart', ready);
+      const cartPage = page.locator('.cart-page');
+      await cartPage.getByRole('button', { name: 'One more Tea Bowl' }).click();
+      await cartPage.getByRole('button', { name: 'Check out' }).click();
+      await expect(page).toHaveURL(/\/pages\/demo-checkout/);
+      expect(await got()).toEqual([['tea-bowl x2']]);
+    });
+
+    test('Remove then Check out at once checks out without that pot', async ({ page, request }) => {
+      await seed(page, ['tea-bowl', 'bud-vase']);
+      const got = checkoutGets(page, request);
+      await page.goto('/cart', ready);
+      const cartPage = page.locator('.cart-page');
+      await cartPage.getByRole('link', { name: 'Remove Tea Bowl' }).click();
+      await cartPage.getByRole('button', { name: 'Check out' }).click();
+      await expect(page).toHaveURL(/\/pages\/demo-checkout/);
+      expect(await got()).toEqual([['bud-vase x1']]);
+    });
+
     test('that + leaves no copy behind once the cart has it, so a later change stays', async ({ page }) => {
       // The next page sends the copy again: one left over would undo the − made after it.
       await seed(page, ['tea-bowl']);
@@ -283,6 +355,17 @@ test.describe('cart changes', () => {
         await expect(quantityBox(cartPage)).toHaveValue(String(quantity));
       });
     }
+
+    test('+ then Check out at once, before global.js has run, checks out the new amount', async ({ page, request }) => {
+      await seed(page, ['everyday-mug']);
+      const got = checkoutGets(page, request);
+      await page.goto('/cart', { waitUntil: 'commit' });
+      const cartPage = page.locator('.cart-page');
+      await cartPage.getByRole('button', { name: 'One more Everyday Mug' }).click();
+      await cartPage.getByRole('button', { name: 'Check out' }).click();
+      await expect(page).toHaveURL(/\/pages\/demo-checkout/);
+      expect(await got()).toEqual([['everyday-mug x2']]);
+    });
 
     test('+ and a reload at once, before global.js has run, keeps the new amount', async ({ page }) => {
       await seed(page, ['everyday-mug']);

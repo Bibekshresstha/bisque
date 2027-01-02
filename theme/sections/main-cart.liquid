@@ -15,7 +15,7 @@
       <p class="cart-error form-message form-message--error" role="alert" data-cart-error></p>
       <div data-cart-part="page-lines">
         {%- if cart.item_count > 0 -%}
-          {% render 'cart-lines', id_prefix: 'Page' %}
+          {% render 'cart-lines', id_prefix: 'Page', form_id: 'CartPageForm' %}
         {%- else -%}
           <div class="cart-empty">
             <p class="h4">{{ 'cart.general.empty' | t }}</p>
@@ -40,7 +40,13 @@
             <span class="price">{{ cart.total_price | money_with_currency }}</span>
           </div>
           <p class="text-xs muted">{{ 'cart.general.taxes' | t }}</p>
-          {%- form 'cart', cart, id: 'CartPageForm' -%}
+          {%- comment -%}
+            Check out posts the amounts on screen (the lines' updates[]) and the note, as Shopify's
+            cart form does, so checkout has a tap the cart has not answered yet. The first button is
+            the form's default: disabled, so Enter in an amount box saves it instead of checking out.
+          {%- endcomment -%}
+          {%- form 'cart', cart, id: 'CartPageForm', novalidate: 'novalidate' -%}
+            <button type="submit" hidden disabled></button>
             <button type="submit" name="checkout" class="button button--full">{{ 'cart.general.checkout' | t }}</button>
           {%- endform -%}
           {%- if additional_checkout_buttons -%}

@@ -12,7 +12,7 @@
     {% render 'free-shipping' %}
     <div class="drawer__body" data-cart-part="body">
       {%- if cart.item_count > 0 -%}
-        {% render 'cart-lines', id_prefix: 'Drawer' %}
+        {% render 'cart-lines', id_prefix: 'Drawer', form_id: 'CartDrawerForm' %}
       {%- else -%}
         <div class="cart-empty">
           <p class="h4">{{ 'cart.general.empty' | t }}</p>
@@ -31,7 +31,7 @@
           <summary>{{ 'cart.note.toggle' | t }}</summary>
           <cart-note class="gift-note__field">
             <label for="DrawerNote" class="visually-hidden">{{ 'cart.note.label' | t }}</label>
-            <textarea id="DrawerNote" class="textarea" name="note" maxlength="300" placeholder="{{ 'cart.note.placeholder' | t }}">{{ cart.note }}</textarea>
+            <textarea id="DrawerNote" class="textarea" name="note" maxlength="300" form="CartDrawerForm" placeholder="{{ 'cart.note.placeholder' | t }}">{{ cart.note }}</textarea>
             <p class="text-xs muted" data-note-status data-saved="{{ 'cart.note.saved' | t }}" aria-live="polite"></p>
           </cart-note>
         </details>
@@ -41,7 +41,13 @@
         <span class="price">{{ cart.total_price | money_with_currency }}</span>
       </div>
       <p class="text-xs muted">{{ 'cart.general.taxes' | t }}</p>
-      <form action="{{ routes.cart_url }}" method="post" id="CartDrawerForm" class="cart-drawer__actions">
+      {%- comment -%}
+        Like Shopify's cart form, Check out posts the amounts on screen (the lines' updates[]) and
+        the note, so checkout has a tap the cart has not answered yet. The first button is the
+        form's default: disabled, so Enter in an amount box saves it instead of checking out.
+      {%- endcomment -%}
+      <form action="{{ routes.cart_url }}" method="post" id="CartDrawerForm" class="cart-drawer__actions" novalidate>
+        <button type="submit" hidden disabled></button>
         <button type="submit" name="checkout" class="button button--full">{{ 'cart.general.checkout' | t }}</button>
         <a href="{{ routes.cart_url }}" class="link link--quiet text-sm">{{ 'cart.general.view_cart' | t }}</a>
       </form>

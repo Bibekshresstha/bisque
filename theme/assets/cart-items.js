@@ -4,14 +4,16 @@
    Changes name their line by its key, not its number: line numbers shift when an earlier line
    goes, so a debounced "+" on line 2 sent after "Remove" on line 1 would change the wrong pot.
    Every change goes through one queue, so no two requests overlap; anything still waiting is
-   sent when the drawer closes and before the shopper follows a link or checks out, and with
-   keepalive when the page is left any other way (with a copy the next page sends again, in
-   case the keepalive request lands after that page has read the cart). */
+   sent when the drawer closes and before the shopper follows a link or checks out (waiting a
+   few seconds at most), and with keepalive when the page is left any other way (with a copy the
+   next page sends again, in case the keepalive request lands after that page has read the cart).
+   Check out also posts the amounts on screen, as Shopify's cart form does (updates[]). */
 import { cart, defineElement, forgetPendingCart, isLeaving, keepPendingCart, takeEarlyCart, toast } from '@theme/global';
 
 const root = (window.theme?.routes?.root || '/').replace(/\/?$/, '/');
 const STEP_DELAY = 350;
 const NOTE_DELAY = 600;
+const HOLD_FOR = 3000; // the longest a link or Check out waits for the cart to answer
 
 /** Line key → the quantity the shopper asked for, until the cart has confirmed it. */
 const wanted = new Map();
@@ -22,6 +24,8 @@ let timer;
 let noteTimer;
 let queue = Promise.resolve();
 let running = 0;
+let holding = false; // a Check out waiting for the cart to answer
+let passing = false; // that Check out going on once it has
 
 function setBusy() {
   for (const node of document.querySelectorAll('cart-items')) {
@@ -118,13 +122,35 @@ function flush() {
 
 const hasWork = () => wanted.size > 0 || note !== null || running > 0;
 
-// A re-render shows the server's quantities; keep showing what the shopper has asked for since.
-document.addEventListener('cart:updated', () => {
+/** Sends what is waiting; resolves once the cart has answered it, or after HOLD_FOR at most, so a
+    cart that never answers cannot keep the shopper on the page. */
+function settle() {
+  return Promise.race([flush(), new Promise((resolve) => setTimeout(resolve, HOLD_FOR))]);
+}
+
+/** Shows what the shopper has asked for on its lines: a re-render shows the cart's amounts. */
+function showWanted() {
   for (const [key, quantity] of wanted) {
-    for (const input of document.querySelectorAll(`[data-line-key="${CSS.escape(key)}"]`)) {
-      if (input.matches('input')) input.value = String(quantity);
-    }
+    for (const input of document.querySelectorAll(`input[data-line-key="${CSS.escape(key)}"]`)) input.value = String(quantity);
   }
+}
+document.addEventListener('cart:rendered', showWanted);
+
+// A Check out post carries every amount on screen (and the note in its form): once it goes,
+// nothing is left to send as the page closes, and a copy for the next page would only repeat it.
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (event.defaultPrevented || !form.closest?.('cart-items')) return;
+  showWanted();
+  clearTimeout(timer);
+  const carried = { updates: Object.fromEntries(wanted) };
+  wanted.clear();
+  if (note !== null && form.elements.namedItem('note')) {
+    clearTimeout(noteTimer);
+    carried.note = note;
+    note = null;
+  }
+  forgetPendingCart(carried);
 });
 
 // Closing the drawer ends the edit: send it now, not after the pause, so a reload has nothing left.
@@ -164,22 +190,40 @@ class CartItems extends HTMLElement {
       const input = event.target.closest('input[data-line-key]');
       if (input) this.want(input.dataset.lineKey, input.value);
     });
-    // Check out (drawer and page): send waiting changes first, then submit as the shopper asked.
-    // The cart's answer re-renders the part holding the form, so find it again by its id.
+    // Check out (drawer and page): send waiting changes first, so a refusal (less stock) shows in
+    // the cart's answer, then submit as the shopper asked. The post itself carries the amounts,
+    // so a cart that has not answered within HOLD_FOR is not waited for any longer. The answer
+    // re-renders the part holding the form, so find it again by its id.
     this.addEventListener('submit', (event) => {
+      if (passing) return;
+      if (holding) {
+        event.preventDefault(); // a second tap while the first waits
+        return;
+      }
       if (!hasWork()) return;
       event.preventDefault();
+      holding = true;
       const { id } = event.target;
       const name = event.submitter?.name;
-      flush().then(() => {
+      settle().then(() => {
+        holding = false;
         const form = document.getElementById(id);
         if (!(form instanceof HTMLFormElement)) {
           window.location.assign(`${root}${name === 'checkout' ? 'checkout' : 'cart'}`);
           return;
         }
         const submitter = name ? form.querySelector(`[type="submit"][name="${CSS.escape(name)}"]`) : null;
-        if (form.requestSubmit) form.requestSubmit(submitter);
-        else form.submit();
+        passing = true;
+        try {
+          if (form.requestSubmit) form.requestSubmit(submitter);
+          else {
+            if (name) form.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value: '' }));
+            showWanted();
+            form.submit();
+          }
+        } finally {
+          passing = false;
+        }
       });
     });
   }
@@ -204,7 +248,7 @@ class CartItems extends HTMLElement {
     const link = event.target.closest('a[href]');
     if (link && hasWork() && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== '_blank') {
       event.preventDefault();
-      flush().then(() => window.location.assign(link.href));
+      settle().then(() => window.location.assign(link.href));
     }
   }
 

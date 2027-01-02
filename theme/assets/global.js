@@ -102,6 +102,8 @@ export function applySections(sections) {
       }
     }
   }
+  // The lines now show the cart's own amounts: taps it has not answered yet are shown again.
+  document.dispatchEvent(new CustomEvent('cart:rendered'));
   if (document.activeElement !== document.body) return;
   const back = (focusedId && document.getElementById(focusedId)) || (focusedIn?.isConnected && cartFocusFallback(focusedIn));
   back?.focus();
@@ -283,6 +285,26 @@ function keepEarlyLine(key, quantity) {
   keepPendingLine(key, quantity);
 }
 
+/** Shows the kept taps on their lines: a Check out post carries the amounts on screen. */
+function showEarly() {
+  for (const [key, quantity] of earlyCart) {
+    for (const input of document.querySelectorAll(`cart-items input[data-line-key="${CSS.escape(key)}"]`)) {
+      input.value = String(quantity);
+      if (quantity === 0) input.closest('.cart-line')?.classList.add('is-removing');
+    }
+  }
+}
+document.addEventListener('cart:rendered', showEarly);
+
+// Check out before cart-items.js has run: the post carries the kept taps with the other amounts,
+// so once it goes nothing is left to send as the page closes or to carry over to the next one.
+document.addEventListener('submit', (event) => {
+  if (event.defaultPrevented || earlyCart.size === 0 || !event.target.closest?.('cart-items')) return;
+  showEarly();
+  forgetPendingCart({ updates: Object.fromEntries(earlyCart) });
+  earlyCart.clear();
+});
+
 function keepEarly(event) {
   if (customElements.get('cart-items')) return;
   const host = event.target.closest?.('cart-items');
@@ -298,7 +320,7 @@ function keepEarly(event) {
     event.preventDefault();
     if (control.dataset.removeLine) {
       keepEarlyLine(control.dataset.removeLine, 0);
-      control.closest('.cart-line')?.classList.add('is-removing');
+      showEarly();
     } else {
       const input = control.parentElement.querySelector('input[data-line-key]');
       if (!input) return;

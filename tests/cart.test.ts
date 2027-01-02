@@ -193,4 +193,26 @@ describe('AJAX Cart API', () => {
     expect(response.status).toBe(303);
     expect(response.headers.get('location')).toBe('/cart');
   });
+
+  it('applies the amounts a Check out post carries, as Shopify does, before going to checkout', async () => {
+    const vase = sampleVariant('bud-vase');
+    const added = await postJson('/cart/add.js', { items: [{ id: mug, quantity: 1 }, { id: vase, quantity: 2 }] });
+    const quantities = async (cookie: string) =>
+      ((await (await get('/cart.js', cookie)).json()) as { items: Array<{ variant_id: number; quantity: number }> }).items.map(
+        (item) => [item.variant_id, item.quantity],
+      );
+    const order = await quantities(cookieOf(added));
+    // The cart form's enctype: one updates[] per line, in line order, then the Check out button.
+    const body = new FormData();
+    body.append('form_type', 'cart');
+    body.append('updates[]', order[0][0] === mug ? '3' : '0');
+    body.append('updates[]', order[1][0] === mug ? '3' : '0');
+    body.append('checkout', '');
+    const response = await (await import('./helpers')).runner.handle(
+      new Request(`${BASE}/cart`, { method: 'POST', body, headers: { cookie: cookieOf(added) } }),
+    );
+    expect(response.status).toBe(303);
+    expect(new URL(response.headers.get('location')!, BASE).pathname).toBe('/pages/demo-checkout');
+    expect(await quantities(cookieOf(response))).toEqual([[mug, 3]]);
+  });
 });

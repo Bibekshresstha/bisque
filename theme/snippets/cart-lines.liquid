@@ -2,6 +2,7 @@
   The cart's line items with quantity steppers. Used by the cart drawer and cart page.
 
   @param {string} id_prefix - unique prefix for input ids (drawer or page)
+  @param {string} form_id - the cart form whose Check out posts the amounts on screen (updates[])
 {%- enddoc -%}
 <ul class="cart-lines" role="list" data-cart-part="lines">
   {%- for item in cart.items -%}
@@ -52,6 +53,8 @@
               min="0"
               max="99"
               value="{{ item.quantity }}"
+              name="updates[]"
+              form="{{ form_id }}"
               data-line-key="{{ item.key }}"
               aria-describedby="{{ input_id }}-error"
             >
