@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -374,6 +374,30 @@ for (const [held, viewport] of [
   });
 }
 
+type ViewerJoin = { inView: boolean; poster: string };
+
+/**
+ * Watches a plate for its 3D viewer; `joined` reports the viewer the moment it joins the page,
+ * measured in the page. The model's first frame can hold the page for seconds on a computer
+ * without a graphics chip (CI), and a check that has to wait for the page then runs out.
+ */
+async function watchForViewer(page: Page, plate: Locator) {
+  let report!: (seen: ViewerJoin) => void;
+  const joined = new Promise<ViewerJoin>((resolve) => (report = resolve));
+  await page.exposeFunction('reportViewer', (seen: ViewerJoin) => report(seen));
+  await plate.evaluate((el) => {
+    new MutationObserver((_, observer) => {
+      const viewer = el.querySelector(':scope > model-viewer');
+      if (!viewer) return;
+      observer.disconnect();
+      const box = el.getBoundingClientRect();
+      const seen = { inView: box.top >= 0 && box.bottom <= innerHeight + 1, poster: viewer.getAttribute('poster') ?? '' };
+      void (window as Window & { reportViewer?: (seen: ViewerJoin) => Promise<void> }).reportViewer?.(seen);
+    }).observe(el, { childList: true });
+  });
+  return { joined };
+}
+
 test('the 3D plate fits the screen and opens in view', async ({ page, isMobile }) => {
   // The plate was 898 px tall on a 1366 by 800 screen, and its top sat 461 px above it once opened.
   if (!isMobile) await page.setViewportSize({ width: 1366, height: 800 });
@@ -387,9 +411,12 @@ test('the 3D plate fits the screen and opens in view', async ({ page, isMobile }
       return { tall: box.height <= innerHeight * 0.85 + 1, inView: box.top >= 0 && box.bottom <= innerHeight + 1 };
     });
   expect((await fits()).tall).toBe(true);
+  // The model's first frame can hold the page for seconds on a computer without a graphics chip
+  // (CI). It started mid-scroll and froze the plate half in view, so the viewer now waits for
+  // the scroll to finish: the plate is all in view by the time the viewer joins it.
+  const watch = await watchForViewer(page, plate);
   await turn.click();
-  await expect(plate.locator('model-viewer')).toHaveCount(1);
-  await expect.poll(async () => (await fits()).inView).toBe(true);
+  expect((await watch.joined).inView).toBe(true);
 });
 
 test('the model plate and its poster follow the glaze', async ({ page }) => {
@@ -406,9 +433,10 @@ test('the model plate and its poster follow the glaze', async ({ page }) => {
   expect(await templatePoster()).toMatch(/bud-vase--ash-960\.webp/);
 
   await plate.scrollIntoViewIfNeeded();
+  const watch = await watchForViewer(page, plate);
   await plate.getByRole('button', { name: 'Turn it in 3D' }).click();
+  expect((await watch.joined).poster).toMatch(/bud-vase--ash/);
   const viewer = plate.locator('model-viewer');
-  await expect(viewer).toHaveAttribute('poster', /bud-vase--ash/);
   await info.locator('label', { hasText: 'Tenmoku' }).first().click();
   await expect(viewer).toHaveAttribute('poster', /bud-vase--tenmoku/);
 });

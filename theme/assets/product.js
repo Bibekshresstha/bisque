@@ -163,11 +163,45 @@ function glazeModelPlates(scope, photo) {
   }
 }
 
-function openModel(button) {
+/**
+ * Resolves once the page has stopped scrolling, or after `quiet` ms when nothing scrolls.
+ * The first frame of a 3D model can hold the main thread for a second or more on a slow phone
+ * or a computer without a graphics chip; started mid-scroll, it freezes the scroll half-way.
+ */
+function afterScroll(quiet = 120, cap = 1500) {
+  return new Promise((resolve) => {
+    let timer;
+    const settle = () => {
+      clearTimeout(timer);
+      timer = setTimeout(done, quiet);
+    };
+    const limit = setTimeout(done, cap);
+    function done() {
+      clearTimeout(timer);
+      clearTimeout(limit);
+      removeEventListener('scroll', settle, true);
+      resolve();
+    }
+    // Captured, so the plate strip's own scrolling counts too. (No scrollend: the page and the
+    // strip can scroll at once, and the first to stop would end the wait early.)
+    addEventListener('scroll', settle, { capture: true, passive: true });
+    settle();
+  });
+}
+
+const openingPlates = new WeakSet();
+
+async function openModel(button) {
   const plate = button.closest('.product__plate');
   const template = plate?.querySelector('[data-model-template]');
-  if (!plate || !template || plate.classList.contains('is-live')) return;
+  if (!plate || !template || plate.classList.contains('is-live') || openingPlates.has(plate)) return;
+  openingPlates.add(plate);
   const scope = plate.closest('.shopify-section') || document;
+  // The plate fits the screen; bring all of it into view (no jump when it already is), and
+  // start the model only once it is there. The photo stays until the viewer takes its place.
+  plate.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  await afterScroll();
+  openingPlates.delete(plate);
   // The viewer is set up before it joins the page, so it loads once, already in the chosen glaze.
   const fragment = template.content.cloneNode(true);
   const viewer = fragment.querySelector('model-viewer');
@@ -180,8 +214,6 @@ function openModel(button) {
   plate.append(fragment);
   plate.classList.add('is-live');
   button.hidden = true;
-  // The plate fits the screen; bring all of it into view (no jump when it already is).
-  plate.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   window.Shopify.loadFeatures([
     {
       name: 'model-viewer-ui',
