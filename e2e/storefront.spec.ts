@@ -381,6 +381,98 @@ test.describe('cart changes', () => {
       await expect(page.locator('#CartLink .cart-count')).toHaveText('2');
     });
   });
+
+  // QA on live ef4d857, every browser, on a slow connection: Add to cart, + in the drawer, View
+  // cart at once. The cart page was rendered before that + reached the cart, and it showed and
+  // posted the old amount until cart-items.js ran: + then Check out sent 2 (not 3), Check out
+  // alone sent 1 (and wrote it over the +). The carried amount must show from the first paint,
+  // before any script file has arrived, and everything the shopper does next builds on it.
+  test.describe('a change carried to the cart page on a slow connection @engines', () => {
+    const late = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const mugBox = (scope: Locator) => scope.getByRole('spinbutton', { name: 'Quantity of Everyday Mug' });
+    test.beforeEach(async ({ page }) => {
+      await page.route(/\/cart-items\.js/, async (route) => {
+        await late(2500);
+        await route.continue().catch(() => undefined);
+      });
+    });
+
+    /** Add to cart, + in the drawer, then View cart at once; the cart page is rendered with 1. */
+    async function plusThenViewCart(page: Page, beforeLeaving?: () => Promise<void>) {
+      await page.goto('/products/everyday-mug');
+      await page.locator('.product__info').getByRole('button', { name: 'Add to cart' }).click();
+      const drawer = page.locator('#CartDrawer');
+      await expect(drawer.locator('.cart-line')).toHaveCount(1);
+      // The + goes with keepalive as the page closes, and on a slow link it lands after the cart
+      // page has been rendered. Make it land never (Playwright can't hold a keepalive request),
+      // and the cart page's own change.js (global.js sends the carried + again) slow.
+      await page.evaluate(() => {
+        const send = window.fetch;
+        window.fetch = (input, init) => (init?.keepalive ? new Promise<Response>(() => {}) : send(input, init));
+      });
+      await page.route('**/cart/change.js', async (route) => {
+        await late(1500);
+        await route.continue().catch(() => undefined);
+      });
+      await drawer.getByRole('button', { name: 'One more Everyday Mug' }).click();
+      await expect(mugBox(drawer)).toHaveValue('2');
+      await beforeLeaving?.();
+      await drawer.getByRole('link', { name: 'View cart' }).click();
+      await expect(page).toHaveURL(/\/cart$/);
+      return page.locator('.cart-page');
+    }
+
+    test('the cart page shows it with its price and totals before any script has run, and a + adds to it', async ({ page }) => {
+      const cartPage = await plusThenViewCart(page, async () => {
+        await page.route(/\/global\.js(\?|$)/, async (route) => {
+          await late(3000);
+          await route.continue().catch(() => undefined);
+        });
+      });
+      const globalRan = () => page.evaluate(() => Boolean(customElements.get('product-form')));
+      const shipping = cartPage.locator('.shipping-progress');
+      await expect(mugBox(cartPage)).toHaveValue('2');
+      expect(await globalRan()).toBe(false);
+      await expect(cartPage.locator('.cart-line__price')).toHaveText('$84.00');
+      await expect(cartPage.locator('.cart-total .price')).toHaveText('$84.00 USD');
+      await expect(page.locator('[data-cart-part="page-count"]')).toHaveText('2 items in your cart');
+      await expect(page.locator('#CartLink .cart-count')).toHaveText('2');
+      await expect(shipping).toContainText('$36.00 more for free shipping');
+      await expect(shipping.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '70');
+
+      await cartPage.getByRole('button', { name: 'One more Everyday Mug' }).click();
+      await expect(mugBox(cartPage)).toHaveValue('3');
+      await expect(cartPage.locator('.cart-total .price')).toHaveText('$126.00 USD');
+      await expect(page.locator('[data-cart-part="page-count"]')).toHaveText('3 items in your cart');
+      await expect(shipping).toContainText('Your order ships free');
+      expect(await globalRan()).toBe(false);
+      await expect.poll(() => lines(page), { timeout: 15_000 }).toEqual(['everyday-mug x3']);
+      await expect(mugBox(cartPage)).toHaveValue('3');
+      await expect(cartPage.locator('.cart-line__price')).toHaveText('$126.00');
+    });
+
+    test('+ then Check out at once checks out the carried amount and the +', async ({ page, request }) => {
+      const got = checkoutGets(page, request);
+      const cartPage = await plusThenViewCart(page);
+      await cartPage.getByRole('button', { name: 'One more Everyday Mug' }).click();
+      await cartPage.getByRole('button', { name: 'Check out' }).click();
+      await expect(page).toHaveURL(/\/pages\/demo-checkout/, { timeout: 10_000 });
+      expect(await got()).toEqual([['everyday-mug x3']]);
+      // Nothing sent later writes an older amount over it.
+      await page.waitForLoadState('networkidle');
+      expect(await lines(page)).toEqual(['everyday-mug x3']);
+    });
+
+    test('Check out at once checks out the carried amount', async ({ page, request }) => {
+      const got = checkoutGets(page, request);
+      const cartPage = await plusThenViewCart(page);
+      await cartPage.getByRole('button', { name: 'Check out' }).click();
+      await expect(page).toHaveURL(/\/pages\/demo-checkout/, { timeout: 10_000 });
+      expect(await got()).toEqual([['everyday-mug x2']]);
+      await page.waitForLoadState('networkidle');
+      expect(await lines(page)).toEqual(['everyday-mug x2']);
+    });
+  });
 });
 
 test('books a seat on a wheel class', async ({ page }) => {

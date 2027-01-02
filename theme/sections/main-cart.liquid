@@ -4,7 +4,7 @@
   <div class="page-width" data-cart-section="{{ section.id }}">
     <header class="section-head">
       {%- comment -%} Empty when the empty-cart message says it instead. {%- endcomment -%}
-      <p class="section-head__meta" data-cart-part="page-count">
+      <p class="section-head__meta" data-cart-part="page-count" data-count="{{ cart.item_count }}">
         {%- if cart.item_count > 0 -%}{{ 'general.cart.count' | t: count: cart.item_count }}{%- endif -%}
       </p>
       <h1 class="section-head__title h2">{{ 'cart.general.title' | t }}</h1>
@@ -37,7 +37,7 @@
           {%- endif -%}
           <div class="cart-total">
             <span>{{ 'cart.general.subtotal' | t }}</span>
-            <span class="price">{{ cart.total_price | money_with_currency }}</span>
+            <span class="price" data-cents="{{ cart.total_price }}">{{ cart.total_price | money_with_currency }}</span>
           </div>
           <p class="text-xs muted">{{ 'cart.general.taxes' | t }}</p>
           {%- comment -%}
@@ -55,6 +55,10 @@
         </aside>
       {%- endif -%}
     </cart-items>
+    {%- comment -%} A change carried from the last page shows from the first paint (theme.liquid). {%- endcomment -%}
+    <script>
+      theme.showCarriedCart();
+    </script>
   </div>
 </div>
 

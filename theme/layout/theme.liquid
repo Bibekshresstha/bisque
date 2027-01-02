@@ -121,14 +121,83 @@
           recommendations: {{ routes.product_recommendations_url | json }}
         },
         cartType: {{ settings.cart_type | json }},
+        moneyFormat: {{ shop.money_format | json }},
+        moneyWithCurrencyFormat: {{ shop.money_with_currency_format | json }},
         strings: {
           added: {{ 'products.product.added' | t | json }},
           addToCart: {{ 'products.product.add_to_cart' | t | json }},
           soldOut: {{ 'products.product.sold_out' | t | json }},
           unavailable: {{ 'products.product.unavailable' | t | json }},
-          cartError: {{ 'cart.general.error' | t | json }}
+          cartError: {{ 'cart.general.error' | t | json }},
+          cartCount: [{{ 'general.cart.count' | t: count: 0 | json }}, {{ 'general.cart.count' | t: count: 1 | json }}, {{ 'general.cart.count' | t: count: 987654 | json }}]
         }
       };
+      {%- comment -%}
+        A cart change still on its way when the last page closed (this tab's pending cart, kept by
+        the tap script below, global.js and cart-items.js) shows on the lines from the first paint:
+        their amount boxes (the updates[] a Check out posts), prices, the subtotal, the counts and
+        the free-shipping line. The cart sections call this right after their markup, before any
+        script file has arrived, so an early + builds on that amount and an early Check out posts
+        it. global.js calls it again after every re-render until the cart has the change. Figures
+        come from the server's own, in data attributes, so calling it again changes nothing.
+      {%- endcomment %}
+      (function (theme) {
+        function money(cents, format) {
+          return format.replace(/\{\{\s*(\w+)\s*\}\}/, function (m, p) {
+            var d = /no_decimals/.test(p) ? 0 : 2,
+              s = /comma/.test(p) ? '.,' : /apostrophe/.test(p) ? "'." : /period_and_space/.test(p) ? ' .' : /space/.test(p) ? ' ,' : ',.',
+              x = (cents / 100).toFixed(d).split('.');
+            return x[0].replace(/\B(?=(\d{3})+(?!\d))/g, s[0]) + (x[1] ? s[1] + x[1] : '');
+          });
+        }
+        function each(selector, fn) {
+          [].forEach.call(document.querySelectorAll(selector), fn);
+        }
+        theme.showCarriedCart = function () {
+          var kept, updates, seen = {}, items = 0, cents = 0, found = false, words = theme.strings.cartCount;
+          try {
+            kept = JSON.parse(sessionStorage.getItem('bisque:pending-cart')) || {};
+          } catch (x) {
+            return;
+          }
+          updates = Date.now() - kept.at < 15000 && kept.updates;
+          if (!updates) return;
+          function told(n) {
+            return n == 0 ? words[0] : n == 1 ? words[1] : words[2].replace('987654', n);
+          }
+          each('cart-items input[data-line-key]', function (input) {
+            var key = input.dataset.lineKey, q = updates[key], was = +input.defaultValue, line = input.closest('.cart-line'), price;
+            if (!(q >= 0) || !line) return;
+            found = true;
+            input.value = q;
+            line.classList.toggle('is-removing', q === 0);
+            price = line.querySelector('.cart-line__price');
+            if (price) price.textContent = money(+line.dataset.linePrice + (q - was) * line.dataset.unitPrice, theme.moneyFormat);
+            if (seen[key]) return;
+            seen[key] = true;
+            items += q - was;
+            cents += (q - was) * line.dataset.unitPrice;
+          });
+          if (!found) return;
+          each('cart-items .cart-total .price[data-cents]', function (total) {
+            total.textContent = money(+total.dataset.cents + cents, theme.moneyWithCurrencyFormat);
+          });
+          each('[data-cart-part="page-count"][data-count]', function (head) {
+            var n = +head.dataset.count + items;
+            head.textContent = n > 0 ? told(n) : '';
+          });
+          each('[data-cart-part="count"][data-count]', function (bubble) {
+            var n = +bubble.dataset.count + items, shown = bubble.querySelector('.cart-count'), said = bubble.querySelector('.visually-hidden');
+            if (shown) shown.textContent = Math.min(n, 99), shown.hidden = n <= 0;
+            if (said) said.textContent = told(n);
+          });
+          each('[data-cart-part="shipping"][data-threshold]', function (bar) {
+            var total = +bar.dataset.cents + cents, left = bar.dataset.threshold - total, text = bar.querySelector('.shipping-progress__text'), track = bar.querySelector('[role="progressbar"]'), progress = Math.round(Math.min(100, (total * 100) / bar.dataset.threshold));
+            if (text) text.innerHTML = left > 0 ? bar.dataset.remaining.replace('[amount]', money(left, theme.moneyFormat)) : bar.dataset.reached;
+            if (track) track.setAttribute('aria-valuenow', progress), track.firstElementChild.style.setProperty('--progress', progress + '%');
+          });
+        };
+      })(window.theme);
       {%- comment -%}
         Cart taps before global.js runs (a slow network; Firefox may run modules after the first taps):
         + − and typed amounts show at once and go into this tab's pending cart, and global.js hands
@@ -149,10 +218,25 @@
             kept.updates[input.dataset.lineKey] = q;
             kept.at = Date.now();
             sessionStorage.setItem('bisque:pending-cart', JSON.stringify(kept));
+            theme.showCarriedCart();
           } catch (x) {}
         }
         addEventListener('click', tap);
         addEventListener('change', tap);
+        {%- comment -%} Check out posts every amount on screen: the copy has nothing left to send for them. {%- endcomment %}
+        addEventListener('submit', function (e) {
+          var form = e.target, kept;
+          if (taps.off || e.defaultPrevented || !form.closest || !form.closest('cart-items')) return;
+          try {
+            kept = JSON.parse(sessionStorage.getItem('bisque:pending-cart'));
+            if (!kept) return;
+            [].forEach.call(form.elements, function (field) {
+              if (field.name == 'updates[]' && kept.updates) delete kept.updates[field.dataset.lineKey];
+              if (field.name == 'note') delete kept.note;
+            });
+            sessionStorage.setItem('bisque:pending-cart', JSON.stringify(kept));
+          } catch (x) {}
+        });
       })((window.earlyCartTaps = []));
     </script>
     <script src="{{ 'global.js' | asset_url }}" type="module"></script>

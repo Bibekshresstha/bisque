@@ -8,7 +8,7 @@
    few seconds at most), and with keepalive when the page is left any other way (with a copy the
    next page sends again, in case the keepalive request lands after that page has read the cart).
    Check out also posts the amounts on screen, as Shopify's cart form does (updates[]). */
-import { cart, defineElement, forgetPendingCart, isLeaving, keepPendingCart, takeEarlyCart, toast } from '@theme/global';
+import { cart, defineElement, forgetPendingCart, isLeaving, keepPendingCart, restoring, takeEarlyCart, toast } from '@theme/global';
 
 const root = (window.theme?.routes?.root || '/').replace(/\/?$/, '/');
 const STEP_DELAY = 350;
@@ -22,7 +22,10 @@ const queued = new Map();
 let note = null; // a gift note not yet saved
 let timer;
 let noteTimer;
-let queue = Promise.resolve();
+// Changes carried from the last page go first (global.js sends them as it starts), so this page's
+// newer amount for the same line always lands last. A cart that never answers them holds nothing
+// here for longer than HOLD_FOR.
+let queue = Promise.race([restoring, new Promise((resolve) => setTimeout(resolve, HOLD_FOR))]);
 let running = 0;
 let holding = false; // a Check out waiting for the cart to answer
 let passing = false; // that Check out going on once it has

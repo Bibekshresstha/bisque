@@ -122,6 +122,10 @@ async function cartRequest(path, body, { quiet = false } = {}) {
     const reason = json.description || (typeof json.errors === 'string' && json.errors);
     throw new Error(reason || json.message || strings.cartError || 'Cart error');
   }
+  // The cart has this amount now, as it answered it (less, when the stock is lower): the copy for
+  // the next page drops it before the re-render, or showCarried would put the asked amount back.
+  if (path === 'cart/change.js') forgetPendingCart({ updates: { [body.id]: body.quantity } });
+  else if (body.updates) forgetPendingCart({ updates: body.updates });
   applySections(json.sections);
   if (!quiet) bumpCount();
   document.dispatchEvent(new CustomEvent('cart:updated', { detail: json }));
@@ -180,9 +184,17 @@ function writePendingCart(saved) {
   }
 }
 
-/** Keeps changes the cart has not confirmed for the next page (called at pagehide). */
+/** Keeps changes the cart has not confirmed for the next page (called at pagehide), with any
+    still in the copy for other lines (carried from the last page, not answered yet). */
 export function keepPendingCart(body) {
-  writePendingCart({ at: Date.now(), ...body });
+  const saved = readPendingCart();
+  const fresh = saved && Date.now() - saved.at < PENDING_FOR ? saved : {};
+  writePendingCart({ ...fresh, ...body, updates: { ...fresh.updates, ...body.updates }, at: Date.now() });
+}
+
+/** Shows the copy's amounts on their lines, with the prices and totals they make (theme.liquid). */
+function showCarried() {
+  window.theme?.showCarriedCart?.();
 }
 
 /** Adds one line's change to the copy as it is asked for, like the inline script in theme.liquid. */
@@ -192,6 +204,20 @@ function keepPendingLine(key, quantity) {
   saved.updates = { ...saved.updates, [key]: quantity };
   saved.at = Date.now();
   writePendingCart(saved);
+  showCarried();
+}
+
+/** A Check out post carries every amount on screen (and the note, when its form has it): the
+    copy has nothing left for those lines once it goes, and the next page must not send it again. */
+function forgetPostedCart(form) {
+  const saved = readPendingCart();
+  if (!saved) return;
+  for (const field of form.elements) {
+    if (field.name === 'updates[]' && field.dataset.lineKey) delete saved.updates?.[field.dataset.lineKey];
+  }
+  if (form.elements.namedItem('note')) delete saved.note;
+  if (Object.keys(saved.updates ?? {}).length > 0 || 'note' in saved) writePendingCart(saved);
+  else forgetPendingCart();
 }
 
 /**
@@ -242,6 +268,7 @@ async function restorePendingCart() {
         await cartRequest('cart/change.js', { id, quantity }, { quiet: true });
       } catch (error) {
         if (error instanceof TypeError) throw error;
+        forgetPendingCart({ updates: { [id]: quantity } }); // the cart's amount wins (cart.refresh below)
         refused = true;
       }
     }
@@ -257,7 +284,18 @@ async function restorePendingCart() {
   // The cart answered and refused (a line gone in another tab, less stock): its state wins.
   if (refused) await cart.refresh().catch(() => {});
 }
-const restoring = restorePendingCart();
+// After a re-render, the lines show the cart's amounts: changes in the copy it has not answered
+// yet (a line restorePendingCart has not reached, a tap it has not answered) are shown again.
+// Before showEarly and cart-items.js's showWanted, which hold newer taps made on this page.
+document.addEventListener('cart:rendered', showCarried);
+let restored = false;
+/** Settles once the changes carried from the last page have been sent and answered (or failed):
+    cart-items.js queues its own changes after them, so an older amount never lands last. */
+export const restoring = restorePendingCart()
+  .catch(() => {})
+  .then(() => {
+    restored = true;
+  });
 
 // Public hook: apps (and the demo runner) dispatch this after changing the cart themselves.
 // It runs on load, so a quick Back can cancel it: the cart simply stays as rendered. It waits for
@@ -296,13 +334,52 @@ function showEarly() {
 }
 document.addEventListener('cart:rendered', showEarly);
 
-// Check out before cart-items.js has run: the post carries the kept taps with the other amounts,
-// so once it goes nothing is left to send as the page closes or to carry over to the next one.
+// Check out: the post carries every amount on screen, the kept taps included, so once it goes
+// nothing is left to send as the page closes or to carry over to the next one. A tap here made
+// while a change carried from the last page is still on its way waits for the cart to answer that
+// change first (HOLD_FOR at most, as cart-items.js waits for its own), so the older amount cannot
+// land after the post. cart-items.js holds its own Check out when it has changes waiting.
+const HOLD_FOR = 3000;
+let holdingEarly = false;
+let passingEarly = false;
 document.addEventListener('submit', (event) => {
-  if (event.defaultPrevented || earlyCart.size === 0 || !event.target.closest?.('cart-items')) return;
+  const form = event.target;
+  if (event.defaultPrevented || !form.closest?.('cart-items')) return;
+  if (holdingEarly) {
+    event.preventDefault(); // a second tap while the first waits
+    return;
+  }
+  if (!passingEarly && !restored && earlyCart.size > 0) {
+    event.preventDefault();
+    holdingEarly = true;
+    const { id } = form;
+    const name = event.submitter?.name;
+    Promise.race([restoring, new Promise((resolve) => setTimeout(resolve, HOLD_FOR))]).then(() => {
+      holdingEarly = false;
+      const again = document.getElementById(id); // the answer re-renders the part holding the form
+      if (!(again instanceof HTMLFormElement)) return;
+      const submitter = name ? again.querySelector(`[type="submit"][name="${CSS.escape(name)}"]`) : null;
+      passingEarly = true;
+      try {
+        if (again.requestSubmit) again.requestSubmit(submitter);
+        else {
+          if (name) again.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value: '' }));
+          showCarried();
+          showEarly();
+          earlyCart.clear();
+          forgetPostedCart(again);
+          again.submit();
+        }
+      } finally {
+        passingEarly = false;
+      }
+    });
+    return;
+  }
+  showCarried();
   showEarly();
-  forgetPendingCart({ updates: Object.fromEntries(earlyCart) });
   earlyCart.clear();
+  forgetPostedCart(form);
 });
 
 function keepEarly(event) {

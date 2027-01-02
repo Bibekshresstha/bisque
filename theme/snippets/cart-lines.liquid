@@ -19,7 +19,7 @@
         endif
       endfor
     -%}
-    <li class="cart-line">
+    <li class="cart-line" data-unit-price="{{ item.final_price }}" data-line-price="{{ item.final_line_price }}">
       <a href="{{ item.url }}" class="cart-line__media media" tabindex="-1" aria-hidden="true">
         {%- if item.image -%}
           {{ item.image | image_url: width: 240 | image_tag: sizes: '6rem', widths: '120, 180, 240', loading: 'lazy', alt: '' }}

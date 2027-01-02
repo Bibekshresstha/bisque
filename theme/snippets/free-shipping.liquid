@@ -7,7 +7,16 @@
   assign progress = cart.total_price | times: 100.0 | divided_by: threshold | at_most: 100 | round
 -%}
 {%- if threshold > 0 -%}
-  <div class="shipping-progress" data-cart-part="shipping">
+  {%- capture reached_html -%}{% render 'icon', name: 'check' %}{{ 'cart.shipping.reached' | t }}{%- endcapture -%}
+  {%- comment -%} The figures and words for theme.showCarriedCart, which shows a change carried from the last page. {%- endcomment -%}
+  <div
+    class="shipping-progress"
+    data-cart-part="shipping"
+    data-threshold="{{ threshold }}"
+    data-cents="{{ cart.total_price }}"
+    data-remaining="{{ 'cart.shipping.remaining_html' | t: amount: '[amount]' | escape }}"
+    data-reached="{{ reached_html | escape }}"
+  >
     <p class="shipping-progress__text">
       {%- if remaining > 0 -%}
         {%- assign remaining_money = remaining | money -%}
